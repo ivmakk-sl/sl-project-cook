@@ -104,7 +104,8 @@ namespace ProjectCook
             return result;
         }
 
-        // Quality floor and all bonuses that do not depend on the recipe: fresh or expired, seasonings, furniture.
+        // Quality floor and all bonuses that do not depend on the recipe: fresh or expired, seasonings, furniture, and the
+        // quality delta of the difficulty (Furniture.RollCookingQuality, game 1.2.24613).
         private static int QualityBonusWithoutRecipe(State_Web_Cooking state, ConfigManager config, TalentInputs talents, out int floor, out string inputs)
         {
             floor = config.Get_Config_CookingLv(state.CookingLevel)?.QualityFloor ?? 0;
@@ -126,8 +127,9 @@ namespace ProjectCook
             var seasoningSetting = config.Get_Config_GlobalSetting("CookingQuality_SeasoningBonus");
             int seasoning = seasoningSetting == null ? 0 : PreviewLogic.SeasoningBonus(seasonings, seasoningSetting.Params1, seasoningSetting.Params2);
 
-            inputs = $"cookLv={state.CookingLevel} floor={floor} rotten={rotten} freshness={freshness} seasonings={seasonings} seasoningBonus={seasoning} furniture={state.CookFurnitureId} furnitureBonus={furniture}";
-            return freshness + seasoning + furniture;
+            int difficulty = DifficultyExtraParams.CookQualityDelta;
+            inputs = $"cookLv={state.CookingLevel} floor={floor} rotten={rotten} freshness={freshness} seasonings={seasonings} seasoningBonus={seasoning} furniture={state.CookFurnitureId} furnitureBonus={furniture} difficulty={difficulty}";
+            return freshness + seasoning + furniture + difficulty;
         }
 
         private const int SeasoningFoodType = 8;

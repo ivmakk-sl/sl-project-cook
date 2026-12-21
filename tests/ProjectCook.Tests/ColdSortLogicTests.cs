@@ -19,7 +19,7 @@ public class ColdSortLogicTests
     [InlineData("Display Freezer 107", true, 1, 0.1f, 4)]
     public void IsFridge_EachFridge(string name, bool electrical, int type, float coldRate, int powerCost)
     {
-        Assert.True(IsFridge(electrical, type, coldRate, powerCost), name);
+        Assert.True(IsFridge(electrical, type, coldRate, powerCost, petFurniture: false), name);
     }
 
     [Theory]
@@ -30,8 +30,12 @@ public class ColdSortLogicTests
     [InlineData("no power cost", true, 1, 0.2f, 0)]
     public void IsFridge_NotAFridge(string name, bool electrical, int type, float coldRate, int powerCost)
     {
-        Assert.False(IsFridge(electrical, type, coldRate, powerCost), name);
+        Assert.False(IsFridge(electrical, type, coldRate, powerCost, petFurniture: false), name);
     }
+
+    // Game 1.2.24613 (ContainerSelectQuery.IsFridge): a furniture with a pet function (Furniture.PetFunc) is no fridge.
+    [Fact]
+    public void IsFridge_PetFurnitureIsNoFridge() => Assert.False(IsFridge(true, 1, 0.2f, 2, petFurniture: true));
 
     private static Facts Fridge(params int[] tags) => new Facts(true, false, false, tags, false);
     private static Facts Shelf(bool inRoom, bool roomCold, params int[] tags) => new Facts(false, inRoom, roomCold, tags, false);

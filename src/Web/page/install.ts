@@ -3,7 +3,6 @@ import { addError, ensureStyle, hasFeature, missingText, newErrorsText, view } f
 import { installCodexBook, redrawBook } from './codexBook';
 import { installCodexMark } from './codexMark';
 import { installItemTip } from './itemTip';
-import { installPieces } from './pieces';
 import { refreshPortionSwitch } from './portionSwitch';
 import { drawRowToggle } from './rowToggle';
 import { installPreview } from './preview';
@@ -154,8 +153,6 @@ function runCooking(w: CookingWindow): string | null {
       }
       if (hasFeature(w, doc, 'itemTip')) installItemTip(w);
       if (hasFeature(w, doc, 'tierMark')) installTierMark(w);
-      // The switch is read at each drop, so the wrapper is installed also before the data comes.
-      if (hasFeature(w, doc, 'pieces')) installPieces(w);
       // The feature codexMarks and the book data are read at each draw: the data can come after the install.
       if (hasFeature(w, doc, 'codexBook')) installCodexBook(w);
 

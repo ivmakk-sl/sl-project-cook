@@ -8,7 +8,7 @@ namespace ProjectCook
     {
         public struct Values
         {
-            public bool DishPreview, CodexMarks, UnknownWithIngredients, UnknownWithoutIngredients, SeparatePieces, DimUncookable;
+            public bool DishPreview, CodexMarks, UnknownWithIngredients, UnknownWithoutIngredients, DimUncookable;
         }
 
         public static string[] PageFeatures(Values v)
@@ -16,7 +16,6 @@ namespace ProjectCook
             var features = new List<string>();
             if (v.CodexMarks) features.Add("codexMarks");
             if (v.CodexMarks && (v.UnknownWithIngredients || v.UnknownWithoutIngredients)) features.Add("unknownCodexRecipes");
-            if (v.SeparatePieces) features.Add("separatePieces");
             if (v.DimUncookable) features.Add("dimUncookable");
             // The portion switch is part of the dish preview.
             if (v.DishPreview) features.Add("portionSwitch");

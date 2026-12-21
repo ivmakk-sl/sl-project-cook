@@ -13,7 +13,6 @@ Each feature is on by default. Set its value to `false` to turn it off and keep 
 | `DishPreview` | `true` | `true` / `false` | Shows quality chances, eat values, and portion counts on dish cards. Adds dish card tooltips, the portion switch after the "THIS POT" title, ingredient tooltip lines, and ingredient tier badges. |
 | `FoodSort` | `true` | `true` / `false` | Lets you sort food by stat, trade value, or expiration date in the storage window, the cooking window, and the Rat Cage window. Shows the selected value on items, including cooking workbench ingredients. |
 | `RowSplit` | `true` | `true` / `false` | From cooking level 3, matches recipes for each row of the ingredient grid separately. Row splitting has no effect when all ingredients are in one row. The Split by row toggle above the ingredient grid changes this setting. |
-| `SeparatePieces` | `true` | `true` / `false` | Keeps a piece of an ingredient with more than one use (for example Wild Rabbit 1/3) separate when you drop it on free cells in the ingredient grid. Drop it onto an item of the same kind to merge them, if that item is not full. Quick moves and hot pot mode work as usual. |
 | `DimUncookable` | `true` | `true` / `false` | Dims items you cannot cook in each tab of the cooking window: items that are not food, products such as Beef Slices, or ingredients that need cutting first. Fuel stays bright at a stove that burns fuel. |
 | `CookingStorages` | `true` | `true` / `false` | Lets you use ingredients directly from home storages tagged Cooking or Food in the cooking, Brewing Barrel, Rat Cage, and Ration Press windows, from cooking level 2 (in the Rat Cage window at any level). Adds the Cooking tag to storage settings. |
 | `ColdSortFood` | `true` | `true` / `false` | The Store Chilled Food button of the backpack also fills a fridge tagged Food or Cooking, and last a storage tagged Food or Cooking in the Cold Storage room while the room keeps food cold. A storage tagged Chilled still comes first, and a fridge with no tag comes before the Cold Storage room. In the Cold Storage room, the button counts the food in the backpack by its days at the normal speed. Off: the button works as without the mod. |
@@ -22,8 +21,6 @@ Each feature is on by default. Set its value to `false` to turn it off and keep 
 | `LoadFromAllTabs` | `true` | `true` / `false` | Load in the Recipe Book also takes the ingredients from the other storage tabs of the cooking window (the Backpack, each fridge, and each cooking storage that is not locked) when the open tab does not have them all, and the Recipe Book counts all these tabs. With a full home, a refresh of the Recipe Book can take a few milliseconds more. Off: Load takes only the open tab, as without the mod. |
 | `UnknownRecipesWithIngredients` | `true` | `true` / `false` | With the Codex button of the Recipe Book on, the list also shows the recipes you have not learned yet, whose dish is not in your Codex and has no row in the Recipe Book, and whose ingredients the cooking station and the open tab hold (with `LoadFromAllTabs`, all the storage tabs): each with a grey "?", the trophy, the dish name, its ingredients, and Load. The first cook teaches the recipe. Only at a cooking station where you know at least one dish, and not for a recipe that needs a cooking level or an event first. Needs `CodexMarks`. A refresh of the Recipe Book can take about a millisecond more. Off: no row of a recipe that you have not learned, unless `UnknownRecipesWithoutIngredients` is on. |
 | `UnknownRecipesWithoutIngredients` | `false` | `true` / `false` | With the Codex button of the Recipe Book on, the list also shows the recipes you have not learned yet whose ingredients you do not have, after the rows with Load, with the same rules and look as `UnknownRecipesWithIngredients` but no Load. With both on: every recipe that the station can cook, a full spoiler. Works also with `UnknownRecipesWithIngredients` off. Needs `CodexMarks`. |
-
-With `SeparatePieces` off, each piece that joins the cooking station merges into an item of the same kind, as without the mod.
 
 With `RowSplit` off, the game matches recipes against all the ingredients together. If you turn this setting off while a cook is in progress, the cook finishes with its saved recipes. The game assigns ingredients to those recipes using its usual rules, so the dishes may differ from the row previews.
 
@@ -41,7 +38,6 @@ DishPreview = true
 FoodSort = false
 CookingStorages = true
 RowSplit = true
-SeparatePieces = true
 DimUncookable = true
 ColdSortFood = true
 IconTabs = true

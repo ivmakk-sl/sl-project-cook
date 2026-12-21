@@ -173,12 +173,18 @@ function drawFilter(w: CookingWindow): void {
     button.innerHTML = CODEX_ICON + '<span></span>';
     button.addEventListener('click', (e) => {
       e.stopPropagation();
+      const tip = doc.getElementById('recipeTooltip');
+      const open = !!tip && tip.style.display === 'block';
       view.codexFilter = !view.codexFilter;
       draw(w);
-      // The game's tooltip shows the text of its last mouseenter, so the click line changes here.
-      const tip = doc.getElementById('recipeTooltip');
+      // The game's tooltip shows the text of its last mouseenter, and the game hides it at each draw of the list
+      // (renderRecipeListFromData, game 1.2.24613), while the pointer stays on the button: the click line changes
+      // here, and the tooltip shows again.
       const current = activeBook();
-      if (tip && tip.style.display === 'block' && current && current.words) tip.textContent = tipText(w, current, current.words, w.__projectCookBook!.rows);
+      if (tip && open && current && current.words) {
+        tip.textContent = tipText(w, current, current.words, w.__projectCookBook!.rows);
+        tip.style.display = 'block';
+      }
     });
     const tipOf = (): string => {
       const current = activeBook();

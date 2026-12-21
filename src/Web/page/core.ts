@@ -20,7 +20,6 @@ export const ICON_TABS_PREFIX = 'projectcook';
 //   tierMark: backpack.getConfig, pot.getConfig
 //   cookingSort: backpack.refresh, backpack._flushPendingRefresh, backpack.updateItemPosition, .bag-toolbar
 //   ratCageSort: backpack.refresh, backpack._flushPendingRefresh, backpack.updateItemPosition, foodBag.getConfig, .fill-row (Rat Cage window)
-//   pieces:   pot.checkValidity, pot.getOccupiedSlots, pot.getItems, backpack.getItems
 //   tagIcon:  #app (storage window)
 //   storageSort: Vue.watch, .grid-container, .toolbar (storage window; bagB is in the setup state of #app)
 //   codexBook: renderRecipeListFromData, updateRecipeCount, #recipeCountDisplay, #recipePanelTitle
@@ -36,7 +35,6 @@ export const FEATURES = {
   tierMark: ['backpack.getConfig', 'pot.getConfig'],
   cookingSort: ['backpack.refresh', 'backpack._flushPendingRefresh', 'backpack.updateItemPosition', '.bag-toolbar'],
   ratCageSort: ['backpack.refresh', 'backpack._flushPendingRefresh', 'backpack.updateItemPosition', 'foodBag.getConfig', '.fill-row'],
-  pieces: ['pot.checkValidity', 'pot.getOccupiedSlots', 'pot.getItems', 'backpack.getItems'],
   tagIcon: ['#app'],
   storageSort: ['Vue.watch', '.grid-container', '.toolbar'],
   codexBook: ['renderRecipeListFromData', 'updateRecipeCount', '#recipeCountDisplay', '#recipePanelTitle'],
@@ -55,7 +53,6 @@ const PAGE_OF: Record<Feature, Page> = {
   tierMark: 'cooking',
   cookingSort: 'cooking',
   ratCageSort: 'ratcage',
-  pieces: 'cooking',
   tagIcon: 'storage',
   storageSort: 'storage',
   codexBook: 'cooking',
