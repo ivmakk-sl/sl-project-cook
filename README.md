@@ -8,7 +8,6 @@ The cooking window tells you which dish you get, but not how good it will be. Se
 - **Portion switch.** Switch the dish cards between the stats of the whole dish and of one portion.
 - **Cooking tooltips.** Hover over dish cards for tier, cooking XP, and trade values. Ingredient tooltips show raw stats and trade values, with tier badges on ingredients.
 - **Split by row.** From cooking level 3, each row of the ingredient grid is matched to recipes separately. Three Frozen Pork Chops in three rows give three Salt and Pepper Pork Chops, each with its own quality roll and cooking XP. A toggle above the ingredient grid turns it off, and Load turns it off by itself for a recipe too wide for one row.
-- **Separate pieces.** Drop a piece of Wild Rabbit or another ingredient with more than one use on free cells in the ingredient grid to keep it separate. Drop it onto an item of the same kind to merge them, if that item is not full. Quick moves and hot pot mode work as usual.
 - **Dim uncookable items.** Items you cannot cook, such as Beef Slices or ingredients that need cutting first, appear dimmed in the cooking window's tabs. Fuel stays bright at a stove that burns fuel.
 - **Food sort.** Find food by Satiety, Morale, Stamina, Life, Trade value, or Expiration Date, with numbers on each item. Also in the Rat Cage window.
 - **Codex marks.** A gold trophy on a dish card or a Recipe Book row marks a dish that is not in your Codex yet. The Codex button in the Recipe Book title shows only those recipes. A dish that a cooking station cooks now leaves that list until its cook ends, so you do not cook the same new dish twice. The Codex choice of the food sort puts the foods you have never tasted first, each with a trophy.
@@ -36,7 +35,7 @@ The added text follows the game language, English and Chinese. Quality, tier, an
 
 Uncookable items appear dimmed in each tab. This includes items that are not food, products such as Beef Slices, and ingredients that need cutting first. Fuel such as Scrap Paper stays bright at a stove that burns fuel. Dimming does not change items, their places, or dragging.
 
-Apart from the row split and the separate pieces (see below), Project Cook does not change the cooking result, the recipes, or what you get from food. The stats and the portion count come from the game's own formula. The chances use the same inputs as the game's quality roll: cooking level, cook furniture, fresh or expired ingredients, seasonings, exact recipe, and the cooking talents of the character. Hot pot mode has no preview.
+Apart from the row split (see below), Project Cook does not change the cooking result, the recipes, or what you get from food. The stats and the portion count come from the game's own formula. The chances use the same inputs as the game's quality roll: cooking level, cook furniture, fresh or expired ingredients, seasonings, exact recipe, and the cooking talents of the character. Hot pot mode has no preview.
 
 ## Row split
 
@@ -59,14 +58,6 @@ Some recipes, such as Luxurious Soup and Yangzhou Fried Rice, are too wide for o
 - It stays off when you add an ingredient, move one inside the cooking station, or close and open the window. Other cooking stations keep row splitting.
 - With all ingredients placed by hand the Recipe Book shows Ready, which has no Load, and each row gives its own dishes. Click the switch to cook the recipe.
 - With [Compact Inventory](https://www.nexusmods.com/survivallog/mods/14) each ingredient takes one cell, so these recipes fit one row.
-
-## Separate pieces
-
-An ingredient with more than one use, such as Wild Rabbit (1/3, 2/3, 3/3), joins the cooking station one piece at a time. Without the mod each piece merges into the item of the same kind that is already on the cooking station, and a recipe counts one item as one ingredient, whatever its pieces. With Project Cook:
-
-- A piece that you drop on a free cell stays its own item there. A recipe counts it as its own ingredient, so two pieces in two rows give two dishes with the row split.
-- A piece that you drop on an item of the same kind merges into that item, as without the mod. A drop on a full item does nothing. When the game does not merge the piece into an item that is not full, the piece goes to a free cell as its own item.
-- A quick move to the cooking station, and hot pot mode, work as without the mod.
 
 ## Food sort
 
@@ -163,7 +154,7 @@ Nexus page: https://www.nexusmods.com/survivallog/mods/13
 
 ## Requirements
 
-- Survival Log 1.1.20719 or later.
+- Survival Log 1.2.24613 or later.
 - [BepInEx for Survival Log](https://www.nexusmods.com/survivallog/mods/12). Install it first.
 
 ## Install
@@ -179,7 +170,6 @@ The config file `BepInEx\config\com.ivmakk.survivallog.projectcook.cfg` (written
 - `DishPreview` - the preview lines and the tooltip of the dish cards, the portion switch, and the added ingredient lines and tier marks.
 - `FoodSort` - the food sort in the storage window, the cooking window, and the Rat Cage window.
 - `RowSplit` - each row of the cooking station as its own group of ingredients, from cooking level 3.
-- `SeparatePieces` - a piece that you drop on a free cell of the cooking station stays its own item.
 - `DimUncookable` - dims items you cannot cook in the cooking window's tabs.
 - `CookingStorages` - the Cooking tag and the tabs of Cooking and Food storages in the cooking, Brewing Barrel, Rat Cage, and Ration Press windows. Off works like an uninstall of this part: the game drops the Cooking tag from each storage on the next save (see [Uninstall](#uninstall)), and turning it on again does not bring the tag back.
 - `ColdSortFood` - the fridges with Food or Cooking and the Cold Storage room storages as targets of Store Chilled Food.
@@ -199,7 +189,7 @@ If a cook is in progress when you remove the mod or turn off `RowSplit`, it fini
 
 ## Troubleshooting
 
-Project Cook 1.5.1 was verified on Survival Log `1.1.20719` (Steam build `26454866`) with BepInEx `6.0.0-be.788`. A game update can change the cooking window. If the preview lines do not show, look in `BepInEx\LogOutput.log` for the `Project Cook loaded.` line and for a warning or an error from Project Cook.
+Project Cook 1.6.1 was verified on Survival Log `1.2.24806` (Steam build `27596300`) with BepInEx `6.0.0-be.788`. A game update can change the cooking window. If the preview lines do not show, look in `BepInEx\LogOutput.log` for the `Project Cook loaded.` line and for a warning or an error from Project Cook.
 
 ## Build
 
@@ -215,7 +205,7 @@ dotnet build src/ProjectCook.csproj -c Release
 
 `Directory.Build.props` sets `GameDir` to the default Steam install path. If the game is in another place, override it without an edit of the file: set a `GameDir` environment variable, or pass `-p:GameDir=...` on the build. The output DLL is at `src\bin\Release\ProjectCook.dll`.
 
-The preview math, the rows of the row split, the merge target of a piece, the text of the lines, the JSON for the page script, and the send schedule are game-free code (`src/Preview/PreviewLogic.cs`, `src/RowSplit/RowSplitLogic.cs`, `src/Pieces/PiecesLogic.cs`, `src/Web/PageJson.cs`, `src/Web/PushSchedule.cs`, and the JSON library in `src/Shared/json/`) with unit tests. `src/Shared/json/` is a library copy of the JSON library of the modding workspace (`JsonText`, `FlatJson`), at the version that its `VERSION` file names; it is not edited in this repo. The tests do not need the game:
+The preview math, the rows of the row split, the text of the lines, the JSON for the page script, and the send schedule are game-free code (`src/Preview/PreviewLogic.cs`, `src/RowSplit/RowSplitLogic.cs`, `src/Web/PageJson.cs`, `src/Web/PushSchedule.cs`, and the JSON library in `src/Shared/json/`) with unit tests. `src/Shared/json/` is a library copy of the JSON library of the modding workspace (`JsonText`, `FlatJson`), at the version that its `VERSION` file names; it is not edited in this repo. The tests do not need the game:
 
 ```
 dotnet test tests/ProjectCook.Tests

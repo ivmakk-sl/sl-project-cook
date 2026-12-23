@@ -5,13 +5,13 @@ public class SwitchesLogicTests
 {
     private static SwitchesLogic.Values All(bool on) => new SwitchesLogic.Values
     {
-        DishPreview = on, CodexMarks = on, UnknownWithIngredients = on, UnknownWithoutIngredients = on, SeparatePieces = on, DimUncookable = on,
+        DishPreview = on, CodexMarks = on, UnknownWithIngredients = on, UnknownWithoutIngredients = on, DimUncookable = on,
     };
 
     [Fact]
     public void The_page_features_of_the_switches_that_are_on_in_a_fixed_order()
     {
-        Assert.Equal(new[] { "codexMarks", "unknownCodexRecipes", "separatePieces", "dimUncookable", "portionSwitch" }, SwitchesLogic.PageFeatures(All(true)));
+        Assert.Equal(new[] { "codexMarks", "unknownCodexRecipes", "dimUncookable", "portionSwitch" }, SwitchesLogic.PageFeatures(All(true)));
         Assert.Empty(SwitchesLogic.PageFeatures(All(false)));
     }
 

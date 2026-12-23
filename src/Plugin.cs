@@ -7,7 +7,7 @@ using HarmonyLib;
 
 namespace ProjectCook
 {
-    [BepInPlugin(PluginGuid, "Project Cook", "1.6.0")]
+    [BepInPlugin(PluginGuid, "Project Cook", "1.6.1")]
     [BepInProcess("SurvivalLog.exe")]
     public sealed class Plugin : BasePlugin
     {
@@ -16,7 +16,7 @@ namespace ProjectCook
         internal static new ManualLogSource Log;
         internal static ConfigEntry<bool> Verbose;
         internal static ConfigEntry<bool> IgnoreCookingTalents;
-        internal static ConfigEntry<bool> DishPreview, FoodSort, CookingStorages, RowSplit, SeparatePieces, DimUncookable, ColdSortFood, IconTabs, CodexMarks, LoadFromAllTabs, UnknownRecipesWithIngredients, UnknownRecipesWithoutIngredients;
+        internal static ConfigEntry<bool> DishPreview, FoodSort, CookingStorages, RowSplit, DimUncookable, ColdSortFood, IconTabs, CodexMarks, LoadFromAllTabs, UnknownRecipesWithIngredients, UnknownRecipesWithoutIngredients;
         // The names of the page features that are on, for the page data (PageJson.DataJson).
         internal static string[] PageFeatures = new string[0];
 
@@ -41,9 +41,6 @@ namespace ProjectCook
             RowSplit = Config.Bind(
                 "Features", "RowSplit", true,
                 "From cooking level 3, each row of the cooking station is its own group of ingredients: the game matches the dishes of each row alone, and the seasonings still help every dish. With all ingredients in one row, the cook works as without the mod. The Split by row toggle above the ingredient grid changes this setting.");
-            SeparatePieces = Config.Bind(
-                "Features", "SeparatePieces", true,
-                "A piece of an item with more than one use (for example Wild Rabbit 1/3) that you drop on a free cell of the cooking station stays its own item, so a recipe counts it as its own ingredient. A drop on an item of the same kind merges the piece into that item.");
             DimUncookable = Config.Bind(
                 "Features", "DimUncookable", true,
                 "In each tab of the cooking window, the items that the cooking station does not take are dimmed: an item that is not food, a product such as Beef Slices, or an item that needs cutting first. Fuel items stay bright at a stove that burns fuel.");
@@ -91,7 +88,6 @@ namespace ProjectCook
                 typeof(RowSplitOnRefreshPrediction), typeof(RowSplitOnStartBattle), typeof(RowSplitOnRecipeClick), typeof(RowSplitOnStart), typeof(RowSplitOnValidate), typeof(RowSplitOnSettle), typeof(RowSplitOnAdmission),
                 // A click on the row split toggle.
                 typeof(PageMessages),
-                typeof(PiecesOnCookingDragMove), typeof(PiecesOnTryMergeIntoOwner), typeof(PiecesOnMoveItem),
                 // The tab list of each food window: the icon tabs, and the Verbose line of the cooking storage tabs.
                 typeof(IconTabsOnCookingOpen), typeof(IconTabsOnBrewOpen), typeof(IconTabsOnRatCageOpen), typeof(IconTabsOnCompressorOpen),
                 // The show of the Rat Cage window requests a pass for the food sort and for the icon tabs.
@@ -142,8 +138,8 @@ namespace ProjectCook
                 Log.LogWarning($"patch ItemManager.TryRankQuickStoreTarget failed, Store Chilled Food keeps the game's targets: {e.Message}");
             }
             // Logged when a feature differs from its default.
-            if (!DishPreview.Value || !FoodSort.Value || !CookingStorages.Value || !RowSplit.Value || !SeparatePieces.Value || !DimUncookable.Value || !ColdSortFood.Value || !IconTabs.Value || !CodexMarks.Value || !LoadFromAllTabs.Value || !UnknownRecipesWithIngredients.Value || UnknownRecipesWithoutIngredients.Value)
-                Log.LogInfo($"Project Cook features: DishPreview={DishPreview.Value} FoodSort={FoodSort.Value} CookingStorages={CookingStorages.Value} RowSplit={RowSplit.Value} SeparatePieces={SeparatePieces.Value} DimUncookable={DimUncookable.Value} ColdSortFood={ColdSortFood.Value} IconTabs={IconTabs.Value} CodexMarks={CodexMarks.Value} LoadFromAllTabs={LoadFromAllTabs.Value} UnknownRecipesWithIngredients={UnknownRecipesWithIngredients.Value} UnknownRecipesWithoutIngredients={UnknownRecipesWithoutIngredients.Value}");
+            if (!DishPreview.Value || !FoodSort.Value || !CookingStorages.Value || !RowSplit.Value || !DimUncookable.Value || !ColdSortFood.Value || !IconTabs.Value || !CodexMarks.Value || !LoadFromAllTabs.Value || !UnknownRecipesWithIngredients.Value || UnknownRecipesWithoutIngredients.Value)
+                Log.LogInfo($"Project Cook features: DishPreview={DishPreview.Value} FoodSort={FoodSort.Value} CookingStorages={CookingStorages.Value} RowSplit={RowSplit.Value} DimUncookable={DimUncookable.Value} ColdSortFood={ColdSortFood.Value} IconTabs={IconTabs.Value} CodexMarks={CodexMarks.Value} LoadFromAllTabs={LoadFromAllTabs.Value} UnknownRecipesWithIngredients={UnknownRecipesWithIngredients.Value} UnknownRecipesWithoutIngredients={UnknownRecipesWithoutIngredients.Value}");
             Log.LogInfo("Project Cook loaded.");
         }
 
@@ -156,7 +152,6 @@ namespace ProjectCook
             CodexMarks = CodexMarks.Value,
             UnknownWithIngredients = UnknownRecipesWithIngredients.Value,
             UnknownWithoutIngredients = UnknownRecipesWithoutIngredients.Value,
-            SeparatePieces = SeparatePieces.Value,
             DimUncookable = DimUncookable.Value,
         };
 

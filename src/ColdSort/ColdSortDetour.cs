@@ -11,22 +11,24 @@ using Il2CppItemList = Il2CppSystem.Collections.Generic.List<GameCore.HotUpdate.
 namespace ProjectCook
 {
     // Adds the targets of ColdSortLogic to the game's [Store Chilled Food] button. The count of the button, the plan of
-    // a run, each stop of a run, and the text of the leftovers all rank each storage for each item through the
-    // private static ItemManager.TryRankQuickStoreTarget, so one hook serves them all. The game keeps each storage
-    // that it ranks itself: the hook acts only when the original gives false for QuickStoreKind.Cold.
+    // a run (ContainerSelectQuery.TrySelect), each stop of a run, and the text of the leftovers
+    // (ItemManager.TryRankQuickStoreTarget) all rank each storage for each item through ContainerSelectQuery.EvaluateRule,
+    // which calls the private static ContainerSelectQuery.TryRank and then checks the mold block itself, so one hook
+    // of TryRank serves them all (game 1.2.24613). The game keeps each storage that it ranks itself: the hook acts only
+    // when the original gives false for ContainerRankMode.QuickStoreCold.
     // The count and each stop collect the food of the backpack (CollectQuickStoreItems). While the character stands in
     // the Cold Storage room, the food in the backpack rots slower there, so the game counts none of it as food that
     // needs cold: no button, and a stop in the room puts nothing. So in the room the food that needs cold at the normal
     // speed joins the list.
     // Native detours, not Harmony: a Harmony patch of a private ItemManager method that gives a value gave the caller
-    // the default value, and TryRankQuickStoreTarget has two out arguments.
+    // the default value, and TryRank has two out arguments.
     internal static class ColdSortDetour
     {
         // The native signatures of il2cpp methods: the arguments (an instance method: this first), then the MethodInfo.
         // An enum is its int, an out int a pointer, an object a pointer. il2cpp gives a C# bool in the low byte only, so
         // a bool result is a byte.
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        private delegate byte TryRankFn(int kind, IntPtr furniture, IntPtr cfg, float remainDays, IntPtr level, IntPtr specificity, IntPtr methodInfo);
+        private delegate byte TryRankFn(IntPtr furniture, IntPtr sw, IntPtr cfg, float remainDays, int mode, IntPtr level, IntPtr specificity, IntPtr methodInfo);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         private delegate IntPtr CollectItemsFn(IntPtr self, int kind, long roleId, float nowHours, IntPtr methodInfo);
 
@@ -46,9 +48,9 @@ namespace ProjectCook
 
         internal static void Apply()
         {
-            var rank = Code("TryRankQuickStoreTarget", true, typeof(bool),
-                typeof(QuickStoreKind), typeof(Furniture), typeof(Config_Item), typeof(float), typeof(int).MakeByRefType(), typeof(int).MakeByRefType());
-            var items = Code("CollectQuickStoreItems", false, typeof(Il2CppItemList),
+            var rank = Code(typeof(ContainerSelectQuery), "TryRank", true, typeof(bool),
+                typeof(Furniture), typeof(IRobotContainerSwitch), typeof(Config_Item), typeof(float), typeof(ContainerRankMode), typeof(int).MakeByRefType(), typeof(int).MakeByRefType());
+            var items = Code(typeof(ItemManager), "CollectQuickStoreItems", false, typeof(Il2CppItemList),
                 typeof(QuickStoreKind), typeof(long), typeof(float));
             rankHook = Rank;
             itemsHook = CollectItems;
@@ -62,21 +64,21 @@ namespace ProjectCook
             detours.Clear();
         }
 
-        // The address of the native code of a method of ItemManager, after a check of its signature: the hooks read
+        // The address of the native code of a game method, after a check of its signature: the hooks read
         // and write through the pointers of the native signature, so a game update that changes the method must stop
         // the patch group instead of writing to the wrong place.
-        private static IntPtr Code(string name, bool isStatic, Type result, params Type[] parameters)
+        private static IntPtr Code(Type type, string name, bool isStatic, Type result, params Type[] parameters)
         {
-            var method = AccessTools.Method(typeof(ItemManager), name) ?? throw new MissingMethodException(nameof(ItemManager), name);
+            var method = AccessTools.Method(type, name) ?? throw new MissingMethodException(type.Name, name);
             var ps = method.GetParameters();
             var ok = method.IsStatic == isStatic && method.ReturnType == result && ps.Length == parameters.Length;
             for (var i = 0; ok && i < ps.Length; i++) ok = ps[i].ParameterType == parameters[i];
-            if (!ok) throw new MissingMethodException(nameof(ItemManager), name + " (the signature changed)");
+            if (!ok) throw new MissingMethodException(type.Name, name + " (the signature changed)");
             var field = Il2CppInteropUtils.GetIl2CppMethodInfoPointerFieldForGeneratedMethod(method)
-                ?? throw new MissingMethodException(nameof(ItemManager), name + " (no method info)");
+                ?? throw new MissingMethodException(type.Name, name + " (no method info)");
             // The first field of an il2cpp MethodInfo is the address of the native code.
             var code = Marshal.ReadIntPtr((IntPtr)field.GetValue(null));
-            if (code == IntPtr.Zero) throw new MissingMethodException(nameof(ItemManager), name + " (no code)");
+            if (code == IntPtr.Zero) throw new MissingMethodException(type.Name, name + " (no code)");
             return code;
         }
 
@@ -87,12 +89,12 @@ namespace ProjectCook
             Plugin.Log.LogWarning($"Project Cook: Store Chilled Food for a Food storage failed: {e.Message}");
         }
 
-        private static byte Rank(int kind, IntPtr furniture, IntPtr cfg, float remainDays, IntPtr level, IntPtr specificity, IntPtr methodInfo)
+        private static byte Rank(IntPtr furniture, IntPtr sw, IntPtr cfg, float remainDays, int mode, IntPtr level, IntPtr specificity, IntPtr methodInfo)
         {
             // The switch first: off, the game's own rank as it is.
-            if (!Plugin.ColdSortFood.Value) return rankOriginal(kind, furniture, cfg, remainDays, level, specificity, methodInfo);
-            var result = rankOriginal(kind, furniture, cfg, remainDays, level, specificity, methodInfo);
-            if (result != 0 || kind != (int)QuickStoreKind.Cold || furniture == IntPtr.Zero || cfg == IntPtr.Zero
+            if (!Plugin.ColdSortFood.Value) return rankOriginal(furniture, sw, cfg, remainDays, mode, level, specificity, methodInfo);
+            var result = rankOriginal(furniture, sw, cfg, remainDays, mode, level, specificity, methodInfo);
+            if (result != 0 || mode != (int)ContainerRankMode.QuickStoreCold || furniture == IntPtr.Zero || cfg == IntPtr.Zero
                 || level == IntPtr.Zero || specificity == IntPtr.Zero)
                 return result;
             try
@@ -125,12 +127,12 @@ namespace ProjectCook
                 if (actions == null) return result;
                 var bag = new ItemManager(self).GetItemDataList(roleId);
                 var config = ConfigManager.Instance;
-                // The filter of the game (CollectQuickStoreItems): food with a shelf life that needs cold and that no
-                // action of the character targets; only the days count at the normal speed.
+                // The filter of the game (CollectQuickStoreItems): food that is not locked, with a shelf life that needs
+                // cold and that no action of the character targets; only the days count at the normal speed.
                 for (var i = 0; bag != null && i < bag.Count; i++)
                 {
                     var item = bag[i];
-                    if (item == null || have.Contains(item.InstanceId)) continue;
+                    if (item == null || item.Locked || have.Contains(item.InstanceId)) continue;
                     var cfg = config?.Get_Config_Item(item.ItemConfigId);
                     if (cfg == null || cfg.Life < 1 || cfg.Category != FoodCategory) continue;
                     var days = FoodPreservationRules.GetRemainingDays(item.StartTime, item.TimeLeft, item.PresetShelfScale, nowHours);
@@ -145,8 +147,9 @@ namespace ProjectCook
             return result;
         }
 
-        // The mod check, cheapest first: the tag rule, then the fridge test or the room, then the game's mold block and
-        // the game's tag match of the item (through the tag patches, so a rule with only the cooking tag is Food).
+        // The mod check, cheapest first: the tag rule, then the fridge test or the room, then the game's tag match of the
+        // item (through the tag patches, so a rule with only the cooking tag is Food). The game's EvaluateRule checks the
+        // mold block after TryRank.
         private static bool TryRank(Furniture f, Config_Item item, float remainDays, out int level, out int specificity)
         {
             level = 0;
@@ -162,7 +165,7 @@ namespace ProjectCook
 
             var fc = ConfigManager.Instance?.Get_Config_Furniture(f.AgentConfigId);
             if (fc == null) return false;
-            var fridge = ColdSortLogic.IsFridge(fc.IsElectrical, fc.ElectricalType, fc.ColdRate, fc.PowerCost);
+            var fridge = ColdSortLogic.IsFridge(fc.IsElectrical, fc.ElectricalType, fc.ColdRate, fc.PowerCost, f.PetFunc != PetFuncType.None);
             bool inRoom = false, roomCold = false;
             if (!fridge)
             {
@@ -173,7 +176,6 @@ namespace ProjectCook
             var group = ColdSortLogic.GroupOf(new ColdSortLogic.Facts(fridge, inRoom, roomCold, ids, disabled));
             if (group == ColdSortLogic.StoreGroup.None) return false;
 
-            if (RobotSortingManager.IsMoldBlockedTarget(f.InstanceId, item)) return false;
             if (!tags.TryGetPutRank(f.AgentConfigId, item, remainDays, out var tagLevel, out specificity)) return false;
             level = ColdSortLogic.Level(group, tagLevel);
             if (Plugin.Verbose.Value && logged.Add((f.InstanceId, group)))

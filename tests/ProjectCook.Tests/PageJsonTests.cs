@@ -74,9 +74,9 @@ public class PageJsonTests
     [Fact]
     public void DataJson_lists_the_page_features()
     {
-        string json = PageJson.DataJson(new Dictionary<int, string>(), new Dictionary<int, int>(), new[] { "separatePieces", "dimUncookable" });
+        string json = PageJson.DataJson(new Dictionary<int, string>(), new Dictionary<int, int>(), new[] { "codexMarks", "dimUncookable" });
 
-        Assert.Equal("{\"tips\":{},\"tiers\":{},\"features\":[\"separatePieces\",\"dimUncookable\"]}", json);
+        Assert.Equal("{\"tips\":{},\"tiers\":{},\"features\":[\"codexMarks\",\"dimUncookable\"]}", json);
     }
 
     // The book data of the Recipe Book: the two codex counts and the recipe ids with no codex entry.

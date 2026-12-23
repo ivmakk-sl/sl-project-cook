@@ -1,3 +1,12 @@
+v1.6.1 - 2026-12-23
+Removed: Separate pieces and its setting. Since the Survival Log 1.2 update the game itself keeps each piece of an ingredient separate where you drop it at a stove or an oven.
+Removed: Support for game versions before 1.2.24613.
+Fixed: Project Cook works again on Survival Log 1.2.24613.
+Fixed: The quality chances in the cooking window count the cooking quality bonus of the difficulty, as the game does since the Survival Log 1.2 update.
+Fixed: Store Chilled Food puts food into a fridge or a Cold Storage room storage with the Food tag again.
+Fixed: The Codex button of the Recipe Book leaves room for the game's new search field: while the search is open, the button shows only its trophy.
+Fixed: Store Chilled Food in the Cold Storage room leaves a locked item in your backpack and puts no food into a pet furniture, as the game does.
+
 v1.6.0 - 2026-11-06
 Added: A Split by row switch above the ingredient grid of the cooking window, from cooking level 3. The dish cards change at once, and your choice stays after a restart.
 Changed: Cook by row is now named Split by row.

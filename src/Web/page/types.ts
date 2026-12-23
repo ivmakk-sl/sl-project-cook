@@ -123,7 +123,7 @@ export type CookingWindow = GridSortWindow & {
 export interface PageData {
   tips: Record<string, string>;
   tiers: Record<string, number>;
-  // The page features that are on in the config (PageJson.DataJson): separatePieces, dimUncookable, portionSwitch,
+  // The page features that are on in the config (PageJson.DataJson): dimUncookable, portionSwitch,
   // codexMarks.
   features?: string[];
   // The labels of the portion switch: the whole dish, then one portion.

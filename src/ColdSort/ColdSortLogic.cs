@@ -35,10 +35,11 @@ namespace ProjectCook
         // Config_Furniture.ElectricalType of a power consumer (the game enum ElectricalType.Consumer).
         public const int ConsumerElectricalType = 1;
 
-        // The fridge test of the game (ItemManager.IsFridge), from the fields of Config_Furniture: an electric power
-        // consumer with a cold rate and a power cost. A cold rate alone does not mark a fridge.
-        public static bool IsFridge(bool isElectrical, int electricalType, float coldRate, int powerCost) =>
-            isElectrical && electricalType == ConsumerElectricalType && coldRate > 0f && powerCost > 0;
+        // The fridge test of the game (ContainerSelectQuery.IsFridge), from the fields of Config_Furniture: an electric
+        // power consumer with a cold rate and a power cost, and no pet function (Furniture.PetFunc). A cold rate alone
+        // does not mark a fridge.
+        public static bool IsFridge(bool isElectrical, int electricalType, float coldRate, int powerCost, bool petFurniture) =>
+            !petFurniture && isElectrical && electricalType == ConsumerElectricalType && coldRate > 0f && powerCost > 0;
 
         public static StoreGroup GroupOf(Facts f)
         {

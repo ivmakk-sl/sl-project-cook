@@ -168,6 +168,20 @@
   display: block;
 }
 
+/* With the search field of the Recipe Book open, the button is a square with the trophy alone, as big as the game's
+   search button next to it, so the field gets the width of the text. */
+#recipePanelTitle.searching > .projectcook-codex-filter {
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 6px;
+  padding: 0;
+}
+
+#recipePanelTitle.searching > .projectcook-codex-filter > span {
+  display: none;
+}
+
 .projectcook-codex-filter > svg {
   width: 12px;
   height: 12px;
