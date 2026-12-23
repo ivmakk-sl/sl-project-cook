@@ -281,6 +281,27 @@ test('codex filter: the button is 22 px high with its content vertically centere
   assert.match(css, /\.projectcook-codex-filter\[aria-pressed="true"\]\s*\{/, 'a pressed look');
 });
 
+test.skipIf(!gameFilesExist)('codex filter: the trophy alone while the search field is open, the text again after it', async (t) => {
+  const w = await cookingWindow(t);
+  const css = fs.readFileSync(path.join(path.dirname(url.fileURLToPath(import.meta.url)), '..', '..', 'src', 'Web', 'page.css'), 'utf8');
+  const style = w.document.createElement('style');
+  style.textContent = css;
+  w.document.head.appendChild(style);
+  // The game shows its search button only for a long list with two categories or more.
+  rowMessage(w, Array.from({ length: 60 }, (_, i) => ({ ...FILL, recipeId: 5000 + i, groupId: 5000 + i, dishCat: i % 6 })));
+  const button = filter(w)!;
+  const text = button.querySelector('span')!;
+  const search = w.document.getElementById('bookSearchBtn');
+  assert.notEqual(w.getComputedStyle(text).display, 'none');
+  search.click();
+  assert.equal(w.getComputedStyle(text).display, 'none', 'no text with the search field open');
+  assert.equal(w.getComputedStyle(button).width, '24px');
+  assert.equal(w.getComputedStyle(button).marginLeft, '6px', 'a gap to the search button');
+  assert.equal(button.getAttribute('aria-label'), 'Dish Codex 41 / 88');
+  search.click();
+  assert.notEqual(w.getComputedStyle(text).display, 'none', 'the text again with the search field closed');
+});
+
 // The unknown recipe rows of the Codex filter (design D2 of change 0103): rows of the book data for the recipes that the
 // character does not know. 2002 and 2003 are two recipes of one dish (2002).
 const U_READY = { recipeId: 2001, groupId: 2001, name: 'Carrot Juice', costText: 'Carrot', effectText: 'Thirst +10', status: 2 };

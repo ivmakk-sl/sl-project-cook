@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Project Cook loads again on Survival Log 1.2.24613.
 - The quality chances in the cooking window count the cooking quality bonus of the difficulty, as the game does since the Survival Log 1.2 update.
 - Store Chilled Food puts food into a fridge or a Cold Storage room storage with the Food tag again. Since the Survival Log 1.2 update the button counted none of that food and did not show.
+- The Codex button of the Recipe Book leaves room for the new search field of the game: while the search is open, the button shows only its trophy.
 - Store Chilled Food in the Cold Storage room leaves a locked item in the backpack, and it puts no food into a pet furniture, as the game does since the Survival Log 1.2 update.
 
 ## [1.6.0] - 2026-11-06
