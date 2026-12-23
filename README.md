@@ -189,7 +189,7 @@ If a cook is in progress when you remove the mod or turn off `RowSplit`, it fini
 
 ## Troubleshooting
 
-Project Cook 1.6.1 was verified on Survival Log `1.2.24613` (Steam build `27567359`) with BepInEx `6.0.0-be.788`. A game update can change the cooking window. If the preview lines do not show, look in `BepInEx\LogOutput.log` for the `Project Cook loaded.` line and for a warning or an error from Project Cook.
+Project Cook 1.6.1 was verified on Survival Log `1.2.24806` (Steam build `27596300`) with BepInEx `6.0.0-be.788`. A game update can change the cooking window. If the preview lines do not show, look in `BepInEx\LogOutput.log` for the `Project Cook loaded.` line and for a warning or an error from Project Cook.
 
 ## Build
 
