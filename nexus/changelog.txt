@@ -1,3 +1,14 @@
+v1.6.2 - 2026-12-24
+Removed: Support for game versions before 1.2.25264.
+Fixed: The Codex list of the Recipe Book shows the recipes you have not learned yet again, after the 12/24 update of Survival Log.
+Fixed: Each trophy stays on the right Recipe Book row after a click on Load and while you search.
+Fixed: A recipe you have not learned yet keeps its place in the Codex list after a click on Load, shows Ready once its ingredients are in, and takes one more dish like any other recipe.
+Fixed: The Codex list shows each recipe again after quick changes of the ingredients.
+Fixed: Load for several dishes (Load again, or right-click Load) finds the ingredients in all your storage tabs.
+Fixed: With Split by row on, loading several dishes that do not fit in the rows turns the switch off for that cooking station, so you get all the dishes.
+Fixed: When Load turns Split by row off, the switch stays off while you move an ingredient around on the cooking grid.
+Fixed: Load leaves an item you locked in your Backpack where it is.
+
 v1.6.1 - 2026-12-23
 Removed: Separate pieces and its setting. Since the Survival Log 1.2 update the game itself keeps each piece of an ingredient separate where you drop it at a stove or an oven.
 Removed: Support for game versions before 1.2.24613.

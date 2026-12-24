@@ -28,9 +28,24 @@ public class RowAutoOffLogicTests
     [Fact]
     public void Ends_WhenThePlanHoldsTheRecipeOrAnotherTierOfIt()
     {
-        Assert.True(RowAutoOff.Ends(Exact(3003), Keys(Exact(3003), Exact(3004))));
-        Assert.True(RowAutoOff.Ends(Tag(10, 2, 1, 2), Keys(Tag(11, 1, 2, 1))));
-        Assert.False(RowAutoOff.Ends(Exact(1001), Keys(Exact(6036))));
+        Assert.True(RowAutoOff.Ends(Exact(3003), Keys(Exact(3003)), Keys(Exact(3003), Exact(3004))));
+        Assert.True(RowAutoOff.Ends(Tag(10, 2, 1, 2), Keys(Tag(10, 2, 1, 2)), Keys(Tag(11, 1, 2, 1))));
+        Assert.False(RowAutoOff.Ends(Exact(1001), Keys(Exact(6036)), Keys(Exact(6036))));
+    }
+
+    [Fact]
+    public void Starts_WhenTheRowsGiveFewerDishesOfTheRecipe()
+    {
+        Assert.True(RowAutoOff.Starts(Exact(3002), Keys(Exact(3002), Exact(3002)), Keys(Exact(3002), Exact(4022))));
+        Assert.False(RowAutoOff.Starts(Exact(3002), Keys(Exact(3002), Exact(3002)), Keys(Exact(3002), Exact(3002))));
+        Assert.True(RowAutoOff.Starts(Tag(5026, 1, 1, 7), Keys(Tag(5026, 1, 1, 7), Tag(6026, 2, 1, 7)), Keys(Tag(7026, 3, 1, 7))));
+    }
+
+    [Fact]
+    public void Ends_WhenTheRowsGiveAsManyDishesAsTheGamesMatch()
+    {
+        Assert.False(RowAutoOff.Ends(Exact(3002), Keys(Exact(3002), Exact(3002)), Keys(Exact(3002))));
+        Assert.True(RowAutoOff.Ends(Exact(3002), Keys(Exact(3002), Exact(3002)), Keys(Exact(3002), Exact(3002))));
     }
 
     [Fact]
@@ -60,7 +75,7 @@ public class RowAutoOffLogicTests
     {
         var off = new RowAutoOff();
         off.Begin(7, new long[] { 1, 2 });
-        Assert.True(off.Keep(7, new long[] { 1 }));
+        Assert.True(off.Keep(7, new long[] { 1 }, 100));
         Assert.False(off.IsActive(7));
     }
 
@@ -69,7 +84,7 @@ public class RowAutoOffLogicTests
     {
         var off = new RowAutoOff();
         off.Begin(7, new long[] { 1, 2 });
-        Assert.False(off.Keep(7, new long[] { 3, 2, 1 }));
+        Assert.False(off.Keep(7, new long[] { 3, 2, 1 }, 100));
         Assert.True(off.IsActive(7));
     }
 
@@ -78,8 +93,45 @@ public class RowAutoOffLogicTests
     {
         var off = new RowAutoOff();
         off.Begin(7, new long[] { 1, 2 });
-        Assert.False(off.Keep(8, new long[] { 9 }));
+        Assert.False(off.Keep(8, new long[] { 9 }, 100));
         Assert.True(off.IsActive(7));
+    }
+
+    // The game moves an item inside the cooking station in two steps, and a refresh can run between them.
+    [Fact]
+    public void Resume_WhenTheItemIsBackInTheSameFrame()
+    {
+        var off = new RowAutoOff();
+        off.Begin(7, new long[] { 1, 2 });
+        off.Keep(7, new long[] { 1 }, 100);
+        Assert.False(off.Resume(7, new long[] { 1 }, 100));
+        Assert.True(off.Resume(7, new long[] { 2, 1, 3 }, 100));
+        Assert.True(off.IsActive(7));
+    }
+
+    [Theory]
+    [InlineData(7, 101)]
+    [InlineData(8, 100)]
+    public void NoResume_InALaterFrameOrAtAnotherOwner(long owner, int frame)
+    {
+        var off = new RowAutoOff();
+        off.Begin(7, new long[] { 1, 2 });
+        off.Keep(7, new long[] { 1 }, 100);
+        Assert.False(off.Resume(owner, new long[] { 1, 2 }, frame));
+        Assert.False(off.IsActive(owner));
+    }
+
+    [Fact]
+    public void NoResume_AfterAClickOrAClear()
+    {
+        var off = new RowAutoOff();
+        off.Begin(7, new long[] { 1 });
+        off.Click(7);
+        Assert.False(off.Resume(7, new long[] { 1 }, 100));
+        off.Begin(7, new long[] { 1 });
+        off.Keep(7, new long[0], 100);
+        off.Clear();
+        Assert.False(off.Resume(7, new long[] { 1 }, 100));
     }
 
     [Fact]

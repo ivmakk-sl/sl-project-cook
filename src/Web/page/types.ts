@@ -104,7 +104,9 @@ export type CookingWindow = GridSortWindow & {
   // The wrapper of the Recipe Book: the game's render and count, the last rows that the game gave (unfiltered), and
   // the data version of the last draw.
   // unknownOff: a draw found no "?" icon on an unknown recipe row, so the frame shows no unknown row.
-  __projectCookBook?: { render: (recipes: RecipeRow[]) => void; count: () => void; rows: RecipeRow[]; drawn: number; unknownOff?: boolean };
+  // order: the groups of the rows of the last draw; hold: the held order of the game (fillHold) at the last draw.
+  __projectCookBook?: { render: (recipes: RecipeRow[]) => void; count: () => void; rows: RecipeRow[]; drawn: number; unknownOff?: boolean;
+    order: number[]; hold?: { groups: number[] } | null };
   showItemTip(item: TipItem): void;
   moveTooltip(e: MouseEvent): void;
   pot: BagGrid;
@@ -163,6 +165,9 @@ export interface UnknownRow {
   costText: string;
   effectText: string;
   status: number;
+  // A ready row: its dishes on the cooking station, and whether one more dish can go in.
+  potCount?: number;
+  canAddMore?: boolean;
 }
 
 // The words of the Codex filter (PageJson.BookWords in C#): the game's word Codex, the first line of the tooltip
@@ -184,6 +189,8 @@ export interface RecipeRow {
   variantCount?: number;
   status?: number;
   craftLocked?: boolean;
+  potCount?: number;
+  canAddMore?: boolean;
   name?: string;
   // The fields that the game's render reads; an unknown recipe row sets them.
   costText?: string;

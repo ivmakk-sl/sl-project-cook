@@ -24,7 +24,7 @@ Each feature is on by default. Set its value to `false` to turn it off and keep 
 
 With `RowSplit` off, the game matches recipes against all the ingredients together. If you turn this setting off while a cook is in progress, the cook finishes with its saved recipes. The game assigns ingredients to those recipes using its usual rules, so the dishes may differ from the row previews.
 
-The toggle can also show off after a click on Load, for a recipe too wide for one row. That holds only that cooking station and does not change this setting.
+The toggle can also show off after a click on Load, for a recipe too wide for one row or for several dishes that do not fit in the rows. That holds only that cooking station and does not change this setting.
 
 **Before turning off `CookingStorages`:** give any storage whose only tag is Cooking a game tag such as Food. Otherwise, it loses its tag rule and the robot no longer puts items there.
 

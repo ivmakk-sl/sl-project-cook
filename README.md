@@ -52,11 +52,11 @@ The "THIS POT" panel shows the dishes of the rows, from the top row down, each w
 
 The **Split by row** switch above the ingredient grid shows whether row splitting is on. Click it to turn row splitting on or off at every cooking station: the dish cards change at once, and your choice stays after a game restart. It shows from cooking level 3, and not in hot pot mode. During a cook the game's cooking overlay covers it.
 
-Some recipes, such as Luxurious Soup and Yangzhou Fried Rice, are too wide for one row: at normal item sizes their ingredients need more cells than a row has. When you click Load on such a recipe and its ingredients end up in two rows, the switch turns off for that cooking station, and it cooks the recipe. Your setting stays on.
+Some recipes, such as Luxurious Soup and Yangzhou Fried Rice, are too wide for one row: at normal item sizes their ingredients need more cells than a row has. When you click Load on such a recipe and its ingredients end up in two rows, the switch turns off for that cooking station, and it cooks the recipe. The same happens when you load several dishes of one recipe and the rows alone would give fewer of them. Your setting stays on.
 
 - The switch turns on again when one of those ingredients leaves the cooking station, also when a cook uses it, when you click it, and after a save load. A cook that already runs still gives its dishes.
 - It stays off when you add an ingredient, move one inside the cooking station, or close and open the window. Other cooking stations keep row splitting.
-- With all ingredients placed by hand the Recipe Book shows Ready, which has no Load, and each row gives its own dishes. Click the switch to cook the recipe.
+- With all ingredients placed by hand, each row gives its own dishes. The Recipe Book then shows Ready, with no Load unless one more dish fits. Click the switch to cook the recipe.
 - With [Compact Inventory](https://www.nexusmods.com/survivallog/mods/14) each ingredient takes one cell, so these recipes fit one row.
 
 ## Food sort
@@ -106,7 +106,8 @@ The game's Load in the Recipe Book takes the ingredients only from the cooking s
 
 - When those two do not have all the ingredients, Load also takes them from the other storage tabs of the cooking window: the Backpack, each fridge, and each cooking storage, from left to right as the tab row shows them. Each ingredient leaves the tab it came from.
 - When the open tab has them all, Load works as without the mod and takes nothing from another tab.
-- A locked tab (a fridge or a cooking storage below cooking level 2) gives nothing.
+- A locked tab (a fridge or a cooking storage below cooking level 2) gives nothing, and an item you locked in your Backpack stays there.
+- Clicking Load again adds one more dish, and right-clicking it adds as many as fit (a game feature from cooking level 3). Load from all tabs finds the ingredients for these dishes in the other tabs too, also for a recipe of ingredient types and for a recipe you have not learned yet.
 - The Recipe Book counts the ingredients of all these tabs, so a row shows Load, and keeps its place in the list, whichever tab is open.
 - The game still picks the items in each tab, also the ingredient tier of a recipe of ingredient types, and still moves the unused items on the cooking station to the open tab.
 
@@ -154,7 +155,7 @@ Nexus page: https://www.nexusmods.com/survivallog/mods/13
 
 ## Requirements
 
-- Survival Log 1.2.24613 or later.
+- Survival Log 1.2.25264 or later.
 - [BepInEx for Survival Log](https://www.nexusmods.com/survivallog/mods/12). Install it first.
 
 ## Install
@@ -189,7 +190,7 @@ If a cook is in progress when you remove the mod or turn off `RowSplit`, it fini
 
 ## Troubleshooting
 
-Project Cook 1.6.1 was verified on Survival Log `1.2.24806` (Steam build `27596300`) with BepInEx `6.0.0-be.788`. A game update can change the cooking window. If the preview lines do not show, look in `BepInEx\LogOutput.log` for the `Project Cook loaded.` line and for a warning or an error from Project Cook.
+Project Cook 1.6.2 was verified on Survival Log `1.2.25264` (Steam build `27649819`) with BepInEx `6.0.0-be.788`. A game update can change the cooking window. If the preview lines do not show, look in `BepInEx\LogOutput.log` for the `Project Cook loaded.` line and for a warning or an error from Project Cook.
 
 ## Build
 

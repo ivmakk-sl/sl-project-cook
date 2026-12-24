@@ -90,11 +90,21 @@ namespace ProjectCook
             return plan() ? 1 : 0;
         }
 
+        // The dishes of a ready recipe and whether one more can go in, by the rule of Reducer_Web_Cooking.FillPortionInfo:
+        // next is the count that a click on Load asks for (ResolveFillPortions), one more than the match of the station
+        // gives, and plan is the game's plan check for a count. Below the cooking level of several dishes the game asks
+        // for one dish, so no more can go in.
+        public static (int Count, bool CanAddMore) MoreDishes(int next, bool blockedByLevel, Func<int, bool> plan)
+        {
+            if (blockedByLevel) return (1, false);
+            return next > 1 ? (next - 1, plan(next)) : (0, false);
+        }
+
         // The unknown recipe rows in the order of the candidates, with the dish key as their group: a row with Ready or
         // Load (the places of the fill hold the ingredients) with UnknownRecipesWithIngredients, a row with status 0 with
-        // UnknownRecipesWithoutIngredients.
+        // UnknownRecipesWithoutIngredients. A ready row gets the count of its dishes and whether one more can go in.
         public static List<PageJson.UnknownRow> UnknownRows(IEnumerable<int> candidates, Func<int, int> dishOf, Func<int, int> status,
-            Func<int, UnknownTexts> texts, bool withIngredients, bool withoutIngredients)
+            Func<int, UnknownTexts> texts, bool withIngredients, bool withoutIngredients, Func<int, (int Count, bool CanAddMore)> more = null)
         {
             var rows = new List<PageJson.UnknownRow>();
             foreach (int id in candidates)
@@ -102,7 +112,8 @@ namespace ProjectCook
                 int s = status(id);
                 if (s == 0 ? !withoutIngredients : !withIngredients) continue;
                 var t = texts(id);
-                rows.Add(new PageJson.UnknownRow(id, dishOf(id), t.Name, t.CostText, t.EffectText, s));
+                var dishes = s == 2 && more != null ? more(id) : (Count: 0, CanAddMore: false);
+                rows.Add(new PageJson.UnknownRow(id, dishOf(id), t.Name, t.CostText, t.EffectText, s, dishes.Count, dishes.CanAddMore));
             }
             return rows;
         }

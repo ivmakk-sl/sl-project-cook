@@ -7,7 +7,7 @@ using HarmonyLib;
 
 namespace ProjectCook
 {
-    [BepInPlugin(PluginGuid, "Project Cook", "1.6.1")]
+    [BepInPlugin(PluginGuid, "Project Cook", "1.6.2")]
     [BepInProcess("SurvivalLog.exe")]
     public sealed class Plugin : BasePlugin
     {

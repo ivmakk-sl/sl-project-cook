@@ -67,7 +67,7 @@ namespace ProjectCook
                         return;
                     }
                     PageTick.OnResult(step, r);
-                    SendWithScript(new PushSchedule.Step(PushSchedule.Kind.SetData, step.Json, step.Retry, step.SortJson));
+                    SendWithScript(new PushSchedule.Step(PushSchedule.Kind.SetData, step.Json, step.Retry, step.SortJson, step.SortSeq, step.DataSeq));
                 }
                 catch (Exception e) { Plugin.Log.LogError($"Project Cook send failed: {e}"); }
             }))

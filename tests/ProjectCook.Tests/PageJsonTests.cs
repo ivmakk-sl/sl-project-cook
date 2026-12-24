@@ -93,11 +93,11 @@ public class PageJsonTests
     [Fact]
     public void DataJson_writes_the_unknown_recipe_rows()
     {
-        var unknown = new[] { new PageJson.UnknownRow(1205, 1204, "Carrot \"Juice\"", "Carrot x1", "Thirst +10", 1) };
+        var unknown = new[] { new PageJson.UnknownRow(1205, 1204, "Carrot \"Juice\"", "Carrot x1", "Thirst +10", 2, 1, true) };
         var book = new PageJson.Book(false, 41, 88, new[] { 1205 }, null, unknown);
         string json = PageJson.DataJson(new Dictionary<int, string>(), new Dictionary<int, int>(), null, null, book);
 
-        Assert.EndsWith("\"ids\":[1205],\"unknown\":[{\"recipeId\":1205,\"groupId\":1204,\"name\":\"Carrot \\\"Juice\\\"\",\"costText\":\"Carrot x1\",\"effectText\":\"Thirst +10\",\"status\":1}]}}", json);
+        Assert.EndsWith("\"ids\":[1205],\"unknown\":[{\"recipeId\":1205,\"groupId\":1204,\"name\":\"Carrot \\\"Juice\\\"\",\"costText\":\"Carrot x1\",\"effectText\":\"Thirst +10\",\"status\":2,\"potCount\":1,\"canAddMore\":true}]}}", json);
     }
 
     // With the switch off, the book has no unknown list and the data no unknown field; an empty list is sent as empty.
@@ -118,6 +118,8 @@ public class PageJsonTests
         var a = new PageJson.UnknownRow(1, 1, "A", "c", "e", 1);
         Assert.True(a.SameAs(new PageJson.UnknownRow(1, 1, "A", "c", "e", 1)));
         Assert.False(a.SameAs(new PageJson.UnknownRow(1, 1, "A", "c", "e", 0)));
+        Assert.False(a.SameAs(new PageJson.UnknownRow(1, 1, "A", "c", "e", 1, 1)));
+        Assert.False(a.SameAs(new PageJson.UnknownRow(1, 1, "A", "c", "e", 1, 0, true)));
         Assert.True(PageJson.UnknownRow.SameRows(new[] { a }, new[] { new PageJson.UnknownRow(1, 1, "A", "c", "e", 1) }));
         Assert.False(PageJson.UnknownRow.SameRows(new[] { a }, null));
         Assert.True(PageJson.UnknownRow.SameRows(null, null));

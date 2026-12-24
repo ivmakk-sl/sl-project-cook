@@ -301,6 +301,60 @@ public class PushScheduleTests
         Assert.Equal(Sort, again.SortJson);
     }
 
+    // Two refreshes in a short time: the answer to the first send comes after the second send.
+    [Fact]
+    public void A_late_answer_of_an_older_send_does_not_confirm_its_data()
+    {
+        var s = new PushSchedule();
+        var d = new Data();
+        s.Request(10f);
+        var first = s.Tick(10f, d.Build);
+        d.Json = "{\"a\":2}";
+        s.Request(10.02f);
+        var second = s.Tick(10.02f, d.Build);
+        s.OnResult(first, "installed", 10.05f);
+        d.Json = first.Json;
+        s.Request(10.06f);
+
+        Assert.Equal(PushSchedule.Kind.SetData, s.Tick(10.06f, d.Build).Kind);
+        s.OnResult(second, "installed", 10.07f);
+        s.Request(10.08f);
+        Assert.Equal(PushSchedule.Kind.SetData, s.Tick(10.08f, d.Build).Kind);
+    }
+
+    // A send that finds no page script goes again with the script, as a SetData step with the number of the first send.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_data_of_a_send_with_the_script_is_confirmed(bool confirmedBefore)
+    {
+        var s = new PushSchedule();
+        var d = new Data();
+        if (confirmedBefore) SendAndAnswer(s, d, 5f, "installed");
+        s.Request(10f);
+        var step = s.Tick(10f, d.Build);
+        s.OnResult(step, PageJson.NoScript, 10.05f);
+        s.OnResult(new PushSchedule.Step(PushSchedule.Kind.SetData, step.Json, step.Retry, null, 0, step.DataSeq), "installed", 10.1f);
+        s.Request(11f);
+
+        Assert.Equal(PushSchedule.Kind.Apply, s.Tick(11f, d.Build).Kind);
+    }
+
+    [Fact]
+    public void The_confirmed_data_goes_again_while_newer_data_has_no_answer()
+    {
+        var s = new PushSchedule();
+        var d = new Data();
+        SendAndAnswer(s, d, 10f, "installed");
+        d.Json = "{\"a\":2}";
+        s.Request(20f);
+        s.Tick(20f, d.Build);
+        d.Json = "{\"a\":1}";
+        s.Request(20.02f);
+
+        Assert.Equal(PushSchedule.Kind.SetData, s.Tick(20.02f, d.Build).Kind);
+    }
+
     [Fact]
     public void A_build_that_throws_is_tried_again_one_real_second_later()
     {

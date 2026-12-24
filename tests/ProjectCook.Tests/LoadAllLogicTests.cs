@@ -106,6 +106,46 @@ public class LoadAllLogicTests
         Assert.Equal(new long[] { 2, 3 }, SelectByTagTiered(new Pool(items), Need(5, 2), 2, null));
     }
 
+    // Several dishes of one recipe (splitServings, game 1.2.25264): an item counts once for each use that is left, and
+    // once on the cooking station.
+
+    [Theory]
+    [InlineData(10, 7, 7)]
+    [InlineData(10, 1, 1)]
+    [InlineData(1, 7, 1)]
+    [InlineData(0, 0, 1)]
+    public void Uses_BothCountsAboveOne(int configUses, int itemUses, int expected) => Assert.Equal(expected, Uses(configUses, itemUses));
+
+    [Fact]
+    public void ByTag_SeveralDishes_AnItemCountsOnceForEachUse()
+    {
+        var items = new[] { new Item(1, Open, 10, true, 5, 0, uses: 2), new Item(2, Fridge, 11, true, 5, 0, uses: 5) };
+        Assert.Equal(new long[] { 1, 1, 2 }, SelectByTagTiered(new Pool(items), Need(5, 3), 0, null, splitServings: true, station: Station));
+        Assert.Null(SelectByTagTiered(new Pool(items), Need(5, 8), 0, null, splitServings: true, station: Station));
+    }
+
+    [Fact]
+    public void ByTag_SeveralDishes_AnItemOnTheStationCountsOnce()
+    {
+        var items = new[] { new Item(1, Station, 10, true, 5, 0, uses: 4), new Item(2, Fridge, 11, true, 5, 0, uses: 2) };
+        Assert.Equal(new long[] { 1, 2, 2 }, SelectByTagTiered(new Pool(items), Need(5, 3), 0, null, splitServings: true, station: Station));
+        Assert.Null(SelectByTagTiered(new Pool(items), Need(5, 4), 0, null, splitServings: true, station: Station));
+    }
+
+    [Fact]
+    public void ByTag_SeveralDishes_TheRequiredTierFirst()
+    {
+        var items = new[] { new Item(1, Open, 10, true, 5, 3, uses: 3), new Item(2, Fridge, 11, true, 5, 2, uses: 2) };
+        Assert.Equal(new long[] { 2, 2, 1 }, SelectByTagTiered(new Pool(items), Need(5, 3), 2, null, splitServings: true, station: Station));
+    }
+
+    [Fact]
+    public void ByTag_OneDish_AnItemWithSeveralUsesCountsOnce()
+    {
+        var items = new[] { new Item(1, Open, 10, true, 5, 0, uses: 5) };
+        Assert.Null(SelectByTagTiered(new Pool(items), Need(5, 2), 0, null));
+    }
+
     // The counts of the Recipe Book: one for each cookable item of the other tabs, by its tag, added to the game's
     // counts of the station and the open tab. The game counts the same items by config id itself
     // (AddOtherTabsToExactCounts, game 1.1.20719), so the mod adds no count by config id.

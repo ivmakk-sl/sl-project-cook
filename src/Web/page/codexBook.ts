@@ -29,6 +29,7 @@ export function installCodexBook(w: CookingWindow): void {
     count: first ? first.count : w.updateRecipeCount,
     rows: first ? first.rows : [],
     drawn: -1,
+    order: [],
   };
   w.renderRecipeListFromData = function (recipes: RecipeRow[]) {
     w.__projectCookBook!.rows = recipes || [];
@@ -63,9 +64,11 @@ function unknownRows(w: CookingWindow, book: BookData, ids: Set<number>): Unknow
   return book.unknown.filter((u) => ids.has(u.recipeId));
 }
 
-// A row of the game's row message for an unknown recipe: no icon (the game draws its "?"), one recipe, not locked.
+// A row of the game's row message for an unknown recipe: no icon (the game draws its "?"), one recipe, not locked. The
+// group is the negative recipe id, so it is never the group of a known dish (data-gid of the row). A ready row with
+// canAddMore shows Load with the count of its dishes, as a known row does.
 function gameRow(u: UnknownRow): RecipeRow {
-  return { recipeId: u.recipeId, groupId: u.recipeId, name: u.name, costText: u.costText, effectText: u.effectText || '', status: u.status,
+  return { recipeId: u.recipeId, groupId: -u.recipeId, potCount: u.potCount, canAddMore: u.canAddMore, name: u.name, costText: u.costText, effectText: u.effectText || '', status: u.status,
     icon: '', craftLocked: false, craftLockText: '', variantCount: 1, variantsJson: '' };
 }
 
@@ -79,14 +82,29 @@ function merge(marked: RecipeRow[], unknown: RecipeRow[]): RecipeRow[] {
     ...marked.filter(rest), ...unknown.filter(rest)];
 }
 
-// True when the game drew its "?" icon on each unknown recipe row.
-function unknownDrawn(w: CookingWindow, shown: RecipeRow[], unknown: RecipeRow[]): boolean {
-  const items = w.document.querySelectorAll('#recipeList > .book-item');
-  for (let k = 0; k < shown.length; k++) {
-    if (unknown.indexOf(shown[k]) < 0) continue;
-    if (!items[k] || !items[k].querySelector('.ico-ph')) return false;
-  }
-  return true;
+// The drawn rows of the Recipe Book by the group of their dish (data-gid). The game draws the rows in another order
+// than it gets them while it holds the order of a click on Load, and it leaves out the rows that a search hides.
+function drawnRows(w: CookingWindow): Map<number, HTMLElement> {
+  const items = w.document.querySelectorAll<HTMLElement>('#recipeList > .book-item');
+  return new Map(Array.from(items, (item) => [Number(item.dataset.gid), item]));
+}
+
+// True when the game drew its "?" icon on each unknown recipe row that the list shows.
+function unknownDrawn(drawn: Map<number, HTMLElement>, unknown: RecipeRow[]): boolean {
+  return unknown.every((r) => {
+    const item = drawn.get(r.groupId);
+    return !item || !!item.querySelector('.ico-ph');
+  });
+}
+
+// After a click on Load the game holds the order of its own rows (fillHold) until the pointer leaves the list. A new
+// hold gets the order of the last draw, so the unknown recipe rows keep their places too.
+function holdOrder(w: CookingWindow): void {
+  const state = w.__projectCookBook!;
+  let hold: { groups: number[] } | null = null;
+  try { hold = w.eval('fillHold') as { groups: number[] } | null; } catch { /* a game with no held order */ }
+  if (hold && hold !== state.hold) hold.groups = state.order;
+  state.hold = hold;
 }
 
 function draw(w: CookingWindow): void {
@@ -98,16 +116,19 @@ function draw(w: CookingWindow): void {
   let shown = ids && view.codexFilter ? rows.filter((r) => ids.has(r.recipeId)) : rows;
   const unknown = ids && view.codexFilter ? unknownRows(w, book!, ids).map(gameRow) : [];
   if (unknown.length) shown = merge(shown, unknown);
+  holdOrder(w);
   state.render(shown);
+  state.order = shown.map((r) => r.groupId);
   try { (w.eval('State') as { lastRecipes: RecipeRow[] }).lastRecipes = rows; } catch (e) { addError(w, 'codexBook: no State: ' + e); }
-  if (unknown.length && !unknownDrawn(w, shown, unknown)) {
+  const drawn = drawnRows(w);
+  if (unknown.length && !unknownDrawn(drawn, unknown)) {
     addError(w, 'codexBook: no .ico-ph in an unknown recipe row');
     state.unknownOff = true;
     draw(w);
     return;
   }
   try {
-    if (ids) markRows(w, shown, ids);
+    if (ids) markRows(w, drawn, shown, ids);
     if (ids && view.codexFilter && !shown.length && book!.words) {
       const empty = w.document.createElement('div');
       empty.className = 'projectcook-codex-empty';
@@ -118,13 +139,13 @@ function draw(w: CookingWindow): void {
   } catch (e) { addError(w, 'codexBook: ' + e); }
 }
 
-function markRows(w: CookingWindow, shown: RecipeRow[], ids: Set<number>): void {
-  const items = w.document.querySelectorAll('#recipeList > .book-item');
-  for (let k = 0; k < items.length && k < shown.length; k++) {
-    if (!ids.has(shown[k].recipeId)) continue;
-    const ico = items[k].querySelector('.book-ico');
+function markRows(w: CookingWindow, drawn: Map<number, HTMLElement>, shown: RecipeRow[], ids: Set<number>): void {
+  for (const row of shown) {
+    const item = drawn.get(row.groupId);
+    if (!item || !ids.has(row.recipeId)) continue;
+    const ico = item.querySelector('.book-ico');
     if (!ico) { addError(w, 'codexBook: no .book-ico in a Recipe Book row'); continue; }
-    if (items[k].querySelector('.projectcook-codex')) continue;
+    if (item.querySelector('.projectcook-codex')) continue;
     // The same coin as on a dish card, in a wrapper of the icon and the coin.
     const wrap = w.document.createElement('span');
     wrap.className = 'projectcook-codex-wrap';
