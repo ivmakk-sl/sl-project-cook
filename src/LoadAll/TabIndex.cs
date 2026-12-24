@@ -29,11 +29,11 @@ namespace ProjectCook
         private static int tabsVersion, indexTabsVersion = -1;
         private static Index current;
 
-        // The cookable rule, the tag, and the tier of each config id: config data, read once.
+        // The cookable rule, the tag, the tier, and the uses of a full item of each config id: config data, read once.
         private struct ConfigInfo
         {
             public bool Cookable;
-            public int SubCategory, Tier;
+            public int SubCategory, Tier, UseTimes;
         }
 
         private static readonly Dictionary<int, ConfigInfo> configs = new Dictionary<int, ConfigInfo>();
@@ -97,9 +97,10 @@ namespace ProjectCook
                 for (int i = 0; list != null && i < list.Count; i++)
                 {
                     var d = list[i];
-                    if (d == null || cache == null || !cache.ContainsKey(d.LogicId)) continue;
+                    // A fill of the game never takes an item that the player locked.
+                    if (d == null || d.Locked || cache == null || !cache.ContainsKey(d.LogicId)) continue;
                     var info = Config(d.ItemConfigId);
-                    index.Items.Add(new LoadAllLogic.Item(d.LogicId, owner, d.ItemConfigId, info.Cookable, info.SubCategory, info.Tier));
+                    index.Items.Add(new LoadAllLogic.Item(d.LogicId, owner, d.ItemConfigId, info.Cookable, info.SubCategory, info.Tier, LoadAllLogic.Uses(info.UseTimes, d.UseTimes)));
                 }
             }
             index.Pool = new LoadAllLogic.Pool(index.Items);
@@ -117,7 +118,7 @@ namespace ProjectCook
             info = cfg == null ? new ConfigInfo() : new ConfigInfo
             {
                 Cookable = LoadAllLogic.IsCookable(cfg.Category, cfg.CanCook, cfg.CutProductId),
-                SubCategory = cfg.SubCategory,
+                SubCategory = cfg.SubCategory, UseTimes = cfg.UseTimes,
                 Tier = Reducer_Web_Cooking.ResolveIngredientTier(configId),
             };
             configs[configId] = info;

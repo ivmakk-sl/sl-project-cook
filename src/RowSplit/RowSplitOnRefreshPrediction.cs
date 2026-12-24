@@ -4,6 +4,7 @@ using GameCore.HotUpdate;
 using GameCore.HotUpdate.Battle.Logic;
 using GameCore.HotUpdate.ReduxUI;
 using HarmonyLib;
+using UnityEngine;
 
 namespace ProjectCook
 {
@@ -22,11 +23,14 @@ namespace ProjectCook
                 if (state == null) return;
                 long owner = state.CurrentFurnitureId;
                 var autoOff = RowPlanner.AutoOff;
+                int frame = Time.frameCount;
                 if (autoOff.IsActive(owner))
                 {
                     var ids = ItemIds(state);
-                    if (autoOff.Keep(owner, ids) && Plugin.Verbose.Value) Plugin.Log.LogDebug($"row split auto off end owner={owner} recipe=0 ids={string.Join(",", ids)}");
+                    if (autoOff.Keep(owner, ids, frame) && Plugin.Verbose.Value) Plugin.Log.LogDebug($"row split auto off end owner={owner} recipe=0 ids={string.Join(",", ids)} frame={frame}");
                 }
+                else if (autoOff.LeftIn(frame) && autoOff.Resume(owner, ItemIds(state), frame) && Plugin.Verbose.Value)
+                    Plugin.Log.LogDebug($"row split auto off resume owner={owner} frame={frame}");
                 if (!Plugin.RowSplit.Value) return;
                 int clicked = RowPlanner.ClickedRecipe;
                 if (clicked == 0 && autoOff.IsActive(owner)) return;
@@ -53,8 +57,8 @@ namespace ProjectCook
             }
         }
 
-        // The refresh of a click on Load: auto off starts when only the game's match of all items gives the clicked recipe,
-        // and it ends when the dishes of the rows give it. With the fast load off each move decides, so the last one counts.
+        // The refresh of a click on Load: auto off starts when the game's match of all items gives more dishes of the clicked
+        // recipe than the rows, and it ends when the rows give as many. With the fast load off each move decides, so the last one counts.
         private static void Decide(State_Web_Cooking state, RowPlanner.Plan plan, int clicked, string wholeJson)
         {
             var clickedKey = RowPlanner.Key(clicked);
@@ -66,7 +70,8 @@ namespace ProjectCook
                 if (key != null) whole.Add(key.Value);
             }
             var rows = RowPlanner.Keys(plan.Dishes);
-            if (RowAutoOff.Ends(clickedKey.Value, rows)) RowPlanner.AutoOff.Click(plan.OwnerId);
+            if (Plugin.Verbose.Value) Plugin.Log.LogDebug($"row split click dishes recipe={clicked} match={RowAutoOff.Count(whole, clickedKey.Value)} rows={RowAutoOff.Count(rows, clickedKey.Value)}");
+            if (RowAutoOff.Ends(clickedKey.Value, whole, rows)) RowPlanner.AutoOff.Click(plan.OwnerId);
             if (!RowAutoOff.Starts(clickedKey.Value, whole, rows)) return;
             var ids = ItemIds(state);
             RowPlanner.AutoOff.Begin(plan.OwnerId, ids);

@@ -429,3 +429,106 @@ test.skipIf(!gameFilesExist)('unknown recipes: a missing part of the game shows 
   filter(w)!.click();
   assert.deepEqual(names(w), ['Fried Rice with Egg', 'Braised Pork Belly', 'Vegetable Soup', 'Hot Pot']);
 });
+
+// The game keeps the row order of a click on Load until the pointer leaves the list (fillHold, game 1.2.25264).
+const pointerLeaves = (w: Win) => w.document.getElementById('recipeList').dispatchEvent(new w.MouseEvent('mouseleave'));
+const rowOf = (w: Win, name: string) => rows(w).find((r) => r.querySelector('.book-nm')!.textContent === name)!;
+
+test.skipIf(!gameFilesExist)('codex book: the coins stay on their dishes while the game holds the row order', async (t) => {
+  view.data = { tips: {}, tiers: {}, features: ['codexMarks'], book: book([1203]) };
+  const w = await cookingWindow(t);
+  w.sendRecipeClick = () => {};
+  rowMessage(w, [READY, GROUP, FILL, LOCKED]);
+  rowOf(w, 'Braised Pork Belly').click();
+  // The filled dish is Ready now, so the game sends it first, and the page holds the old order.
+  rowMessage(w, [{ ...FILL, status: 2 }, READY, GROUP, LOCKED]);
+  assert.deepEqual(names(w), ['Fried Rice with Egg', 'Vegetable Soup', 'Braised Pork Belly', 'Hot Pot']);
+  assert.deepEqual(marked(w), ['Braised Pork Belly']);
+  pointerLeaves(w);
+  assert.deepEqual(names(w), ['Braised Pork Belly', 'Fried Rice with Egg', 'Vegetable Soup', 'Hot Pot']);
+  assert.deepEqual(marked(w), ['Braised Pork Belly']);
+});
+
+// The game shows its search field only for a long list with two categories or more.
+const LONG = Array.from({ length: 60 }, (_, i) => ({ ...FILL, recipeId: 5000 + i, groupId: 5000 + i, name: 'Dish ' + i, dishCat: i % 6 }));
+
+function search(w: Win, text: string) {
+  w.document.getElementById('bookSearchBtn').click();
+  const input = w.document.getElementById('bookSearchInput');
+  input.value = text;
+  input.dispatchEvent(new w.Event('input'));
+}
+
+test.skipIf(!gameFilesExist)('codex book: the coins stay on their dishes with a search', async (t) => {
+  view.data = { tips: {}, tiers: {}, features: ['codexMarks'], book: book([5042]) };
+  const w = await cookingWindow(t);
+  rowMessage(w, LONG);
+  search(w, 'Dish 4');
+  assert.equal(names(w).length, 11, 'Dish 4 and Dish 40 to 49');
+  assert.deepEqual(marked(w), ['Dish 42']);
+});
+
+test.skipIf(!gameFilesExist)('unknown recipes: a search that hides one unknown row keeps the others, with no error', async (t) => {
+  view.data = { tips: {}, tiers: {}, features: UNKNOWN_FEATURES, book: unknownBook(UNKNOWN, [...LONG.map((r) => r.recipeId), 2001, 2002, 2003, 3001]) };
+  const w = await cookingWindow(t);
+  rowMessage(w, LONG);
+  filter(w)!.click();
+  search(w, 'Potato Stew');
+  assert.deepEqual(names(w), ['Potato Stew', 'Potato Stew (spicy)']);
+  assert.deepEqual(marked(w), ['Potato Stew', 'Potato Stew (spicy)']);
+  assert.deepEqual(errors(w), []);
+  search(w, '');
+  assert.equal(rows(w).length, LONG.length + UNKNOWN.length, 'all rows after the search closed');
+});
+
+test.skipIf(!gameFilesExist)('unknown recipes: each row keeps its place while the game holds the row order', async (t) => {
+  unknownWindow();
+  const w = await cookingWindow(t);
+  const clicks: number[] = [];
+  w.sendRecipeClick = (id: number) => clicks.push(id);
+  rowMessage(w, ROWS);
+  filter(w)!.click();
+  const before = names(w);
+  rowOf(w, 'Potato Stew').click();
+  // The fill: the unknown dish is Ready, and a known one lost its ingredients.
+  view.data = { tips: {}, tiers: {}, features: UNKNOWN_FEATURES, book: unknownBook([{ ...U_LOAD, status: 2, potCount: 1, canAddMore: true }, U_READY, U_LOAD2, U_NOT]) };
+  view.version++;
+  rowMessage(w, [READY, GROUP, { ...FILL, status: 0 }, LOCKED]);
+  assert.deepEqual(names(w), before, 'the held order');
+  assert.ok(rowOf(w, 'Potato Stew').querySelector('.book-ico .ico-ph'), 'the "?" icon');
+  assert.equal(marked(w).length, before.length, 'a coin on each row');
+  rowOf(w, 'Potato Stew').click();
+  assert.deepEqual(clicks, [2002, 2002], 'the second click at the same place');
+  assert.deepEqual(errors(w), []);
+  pointerLeaves(w);
+  assert.deepEqual(names(w), ['Fried Rice with Egg', 'Potato Stew', 'Carrot Juice', 'Vegetable Soup', 'Potato Stew (spicy)', 'Braised Pork Belly', 'Hot Pot', 'Mushroom Soup']);
+});
+
+test.skipIf(!gameFilesExist)('unknown recipes: with no fillHold in the page the draw works as before', async (t) => {
+  unknownWindow();
+  const w = await cookingWindow(t);
+  const game = w.eval.bind(w);
+  w.eval = (code: string) => { if (code.includes('fillHold')) throw new w.ReferenceError('fillHold is not defined'); return game(code); };
+  rowMessage(w, ROWS);
+  filter(w)!.click();
+  assert.equal(rows(w).length, ROWS.length + UNKNOWN.length);
+  assert.deepEqual(errors(w), []);
+});
+
+test.skipIf(!gameFilesExist)('unknown recipes: a ready row shows Load with its dish count while one more dish can go in, else Ready', async (t) => {
+  view.data = { tips: {}, tiers: {}, features: UNKNOWN_FEATURES, book: unknownBook([
+    { ...U_READY, potCount: 1, canAddMore: true }, { ...U_LOAD, status: 2, potCount: 2, canAddMore: false }, { ...U_NOT, status: 2, potCount: 1, canAddMore: false },
+  ]) };
+  const w = await cookingWindow(t);
+  const clicks: [number, boolean][] = [];
+  w.sendRecipeClick = (id: number, max: boolean) => clicks.push([id, max]);
+  rowMessage(w, ROWS);
+  filter(w)!.click();
+  assert.match(rowOf(w, 'Carrot Juice').querySelector('.st-fill')!.textContent!, / ×1$/);
+  assert.match(rowOf(w, 'Potato Stew').querySelector('.st-ready')!.textContent!, / ×2$/);
+  assert.doesNotMatch(rowOf(w, 'Mushroom Soup').querySelector('.st-ready')!.textContent!, /×/);
+  rowOf(w, 'Carrot Juice').click();
+  rowOf(w, 'Carrot Juice').dispatchEvent(new w.MouseEvent('mousedown', { button: 2 }));
+  rowOf(w, 'Mushroom Soup').click();
+  assert.deepEqual(clicks, [[2001, false], [2001, true]]);
+});

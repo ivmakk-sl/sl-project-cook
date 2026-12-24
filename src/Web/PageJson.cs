@@ -28,19 +28,22 @@ namespace ProjectCook
         }
 
         // One unknown recipe row of the Codex filter: the fields of a row of the game (Data_Web_Cooking_Recipe) that
-        // the game's texts and status give; the dish key as its group.
+        // the game's texts and status give; the dish key as its group. PotCount and CanAddMore of a ready row: its dishes
+        // on the cooking station, and whether one more dish can go in.
         public sealed class UnknownRow
         {
-            public readonly int RecipeId, GroupId, Status;
+            public readonly int RecipeId, GroupId, Status, PotCount;
             public readonly string Name, CostText, EffectText;
+            public readonly bool CanAddMore;
 
-            public UnknownRow(int recipeId, int groupId, string name, string costText, string effectText, int status)
+            public UnknownRow(int recipeId, int groupId, string name, string costText, string effectText, int status, int potCount = 0, bool canAddMore = false)
             {
                 RecipeId = recipeId; GroupId = groupId; Name = name; CostText = costText; EffectText = effectText; Status = status;
+                PotCount = potCount; CanAddMore = canAddMore;
             }
 
             public bool SameAs(UnknownRow other) => other != null && RecipeId == other.RecipeId && GroupId == other.GroupId
-                && Status == other.Status && Name == other.Name && CostText == other.CostText && EffectText == other.EffectText;
+                && Status == other.Status && PotCount == other.PotCount && CanAddMore == other.CanAddMore && Name == other.Name && CostText == other.CostText && EffectText == other.EffectText;
 
             public static bool SameRows(IReadOnlyList<UnknownRow> a, IReadOnlyList<UnknownRow> b)
             {
@@ -154,7 +157,8 @@ namespace ProjectCook
                             var r = book.Unknown[i];
                             sb.Append(i == 0 ? "{" : ",{").Append("\"recipeId\":").Append(r.RecipeId).Append(",\"groupId\":").Append(r.GroupId)
                                 .Append(",\"name\":").AppendStr(r.Name).Append(",\"costText\":").AppendStr(r.CostText)
-                                .Append(",\"effectText\":").AppendStr(r.EffectText).Append(",\"status\":").Append(r.Status).Append('}');
+                                .Append(",\"effectText\":").AppendStr(r.EffectText).Append(",\"status\":").Append(r.Status)
+                                .Append(",\"potCount\":").Append(r.PotCount).Append(",\"canAddMore\":").Append(r.CanAddMore ? "true" : "false").Append('}');
                         }
                         sb.Append(']');
                     }

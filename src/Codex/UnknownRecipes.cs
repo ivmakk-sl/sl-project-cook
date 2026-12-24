@@ -17,7 +17,7 @@ namespace ProjectCook
         internal static readonly Type[] Types = { typeof(UnknownOnEvaluateRecipeForBook), typeof(UnknownOnRefreshRecipeList) };
 
         // The private methods of Reducer_Web_Cooking that the rows call. A missing one (a game update) turns the group off.
-        private static readonly string[] RowMethods = { "BuildCostText", "BuildRecipeEffectText", "TryPlanRecipeFill", "IsRecipeKnownToPlayer", "IsRecipeCraftUnlocked" };
+        private static readonly string[] RowMethods = { "BuildCostText", "BuildRecipeEffectText", "TryPlanRecipeFill", "ResolveFillPortions", "IsRecipeKnownToPlayer", "IsRecipeCraftUnlocked" };
 
         // The name of the first row method that is missing, or null.
         internal static string MissingRowMethod()
@@ -30,15 +30,16 @@ namespace ProjectCook
         // The refresh of the Recipe Book that runs now: its first evaluation keeps the references of the refresh.
         internal static readonly RefreshMark Refresh = new RefreshMark();
 
-        // The references of the refresh that runs now, kept by the first EvaluateRecipeForBook and cleared at the mark
-        // and after the rows: the counts of the station and of all places of the fill, the dishes of the pot, and the
-        // recipes of the plan check. Evaluated is false when the refresh evaluated no recipe (hot pot mode, or no
-        // known dish at this station).
+        // The values of the refresh that runs now, kept by the first EvaluateRecipeForBook and cleared at the mark and
+        // after the rows: the counts of the station and of all places of the fill, the dishes of the pot, and the
+        // recipes of the plan check. The counts are copies: at the end of the refresh the game's own station counts
+        // are 0 for each item of a dish (game 1.2.25264), so a filled recipe looked as if it was not on the station.
+        // Evaluated is false when the refresh evaluated no recipe (hot pot mode, or no known dish at this station).
         internal static bool Evaluated;
         internal static State_Data_Item ItemState;
         internal static Il2CppDict.IEnumerable<Config_CookingRecipe> AllRecipes;
         internal static Il2CppDict.HashSet<int> PotMatched;
-        internal static Il2CppDict.Dictionary<int, int> StationIds, StationTags, TotalIds, TotalTags;
+        internal static Dictionary<int, int> StationIds, StationTags, TotalIds, TotalTags;
 
         internal static void Clear()
         {
@@ -71,14 +72,18 @@ namespace ProjectCook
                     Evaluated, hotPot);
                 int language = ModTexts.Language();
                 var rows = CodexLogic.UnknownRows(candidates, CodexReader.DishOf, id => Status(state, config.Get_Config_CookingRecipe(id)),
-                    id => texts.Get(id, language, BuildTexts), Plugin.UnknownRecipesWithIngredients.Value, Plugin.UnknownRecipesWithoutIngredients.Value);
+                    id => texts.Get(id, language, BuildTexts), Plugin.UnknownRecipesWithIngredients.Value, Plugin.UnknownRecipesWithoutIngredients.Value,
+                    id => More(state, config.Get_Config_CookingRecipe(id)));
                 BookData.SetUnknown(rows);
                 if (Plugin.Verbose.Value)
                 {
-                    int load = 0;
+                    int load = 0, more = 0;
                     foreach (var row in rows)
+                    {
                         if (row.Status == 1) load++;
-                    Plugin.Log.LogDebug(FormattableString.Invariant($"codex: unknown rows={rows.Count} load={load} {Timing.Ms(start):0.00} ms"));
+                        if (row.CanAddMore) more++;
+                    }
+                    Plugin.Log.LogDebug(FormattableString.Invariant($"codex: unknown rows={rows.Count} load={load} more={more} {Timing.Ms(start):0.00} ms"));
                 }
             }
             catch (Exception e)
@@ -130,11 +135,30 @@ namespace ProjectCook
             var total = need.Key ? TotalTags : TotalIds;
             int count = CodexLogic.CountStatus(need.Value, id => Count(station, id), id => Count(total, id));
             return CodexLogic.GameStatus(count, PotMatched != null && PotMatched.Contains(recipe.ID),
-                () => Reducer_Web_Cooking.TryPlanRecipeFill(state, ItemState, recipe, AllRecipes, out _));
+                () => Plan(state, recipe, 1));
         }
 
-        private static int Count(Il2CppDict.Dictionary<int, int> counts, int id) =>
-            counts != null && counts.ContainsKey(id) ? counts[id] : 0;
+        private static bool Plan(State_Web_Cooking state, Config_CookingRecipe recipe, int portions) =>
+            Reducer_Web_Cooking.TryPlanRecipeFill(state, ItemState, recipe, AllRecipes, out _, portions);
+
+        // The dishes of a ready recipe on the station and whether one more can go in, for the Load of a ready row.
+        private static (int Count, bool CanAddMore) More(State_Web_Cooking state, Config_CookingRecipe recipe)
+        {
+            int next = Reducer_Web_Cooking.ResolveFillPortions(state, ItemState, recipe, false, out bool blockedByLevel);
+            return CodexLogic.MoreDishes(next, blockedByLevel, n => Plan(state, recipe, n));
+        }
+
+        private static int Count(Dictionary<int, int> counts, int id) =>
+            counts != null && counts.TryGetValue(id, out int count) ? count : 0;
+
+        internal static Dictionary<int, int> Copy(Il2CppDict.Dictionary<int, int> counts)
+        {
+            var copy = new Dictionary<int, int>();
+            if (counts == null) return copy;
+            var e = counts.GetEnumerator();
+            while (e.MoveNext()) copy[e.Current.Key] = e.Current.Value;
+            return copy;
+        }
 
         private static KeyValuePair<bool, List<KeyValuePair<int, int>>> Needed(Config_CookingRecipe recipe)
         {
@@ -163,11 +187,12 @@ namespace ProjectCook
         }
     }
 
-    // The first evaluation of each refresh keeps the references of the refresh. The return value (the private struct
-    // RecipeBookEval) is not touched.
+    // The first evaluation of each refresh keeps the values of the refresh. It runs after the Prefix of Load from all
+    // tabs, which adds the other tabs to totalTags. The return value (the private struct RecipeBookEval) is not touched.
     [HarmonyPatch(typeof(Reducer_Web_Cooking), "EvaluateRecipeForBook")]
     internal static class UnknownOnEvaluateRecipeForBook
     {
+        [HarmonyPriority(Priority.Low)]
         private static void Prefix(State_Data_Item itemState, Il2CppDict.IEnumerable<Config_CookingRecipe> allRecipes, Il2CppDict.HashSet<int> potMatchedIds,
             Il2CppDict.Dictionary<int, int> workbenchCountById, Il2CppDict.Dictionary<int, int> workbenchTags,
             Il2CppDict.Dictionary<int, int> totalCountById, Il2CppDict.Dictionary<int, int> totalTags)
@@ -178,10 +203,10 @@ namespace ProjectCook
             UnknownRecipes.ItemState = itemState;
             UnknownRecipes.AllRecipes = allRecipes;
             UnknownRecipes.PotMatched = potMatchedIds;
-            UnknownRecipes.StationIds = workbenchCountById;
-            UnknownRecipes.StationTags = workbenchTags;
-            UnknownRecipes.TotalIds = totalCountById;
-            UnknownRecipes.TotalTags = totalTags;
+            UnknownRecipes.StationIds = UnknownRecipes.Copy(workbenchCountById);
+            UnknownRecipes.StationTags = UnknownRecipes.Copy(workbenchTags);
+            UnknownRecipes.TotalIds = UnknownRecipes.Copy(totalCountById);
+            UnknownRecipes.TotalTags = UnknownRecipes.Copy(totalTags);
         }
     }
 

@@ -69,7 +69,7 @@ namespace ProjectCook
     [HarmonyPatch(typeof(Reducer_Web_Cooking), "SelectItemsByTagTiered")]
     internal static class LoadAllOnSelectByTagTiered
     {
-        private static void Postfix(State_Data_Item itemState, long bagOwnerId, long workbenchOwnerId, Il2CppDict.List<int> tagCombo, int requiredTier, Il2CppDict.HashSet<int> excludeConfigIds, ref Il2CppDict.List<long> __result)
+        private static void Postfix(State_Data_Item itemState, long bagOwnerId, long workbenchOwnerId, Il2CppDict.List<int> tagCombo, int requiredTier, Il2CppDict.HashSet<int> excludeConfigIds, bool splitServings, ref Il2CppDict.List<long> __result)
         {
             if (!Plugin.LoadFromAllTabs.Value) return;
             if (__result != null || tagCombo == null) return;
@@ -87,9 +87,9 @@ namespace ProjectCook
                     var e = excludeConfigIds.GetEnumerator();
                     while (e.MoveNext()) exclude.Add(e.Current);
                 }
-                var ids = LoadAllLogic.SelectByTagTiered(index.Pool, LoadAllLogic.Needed(tags), requiredTier, exclude);
+                var ids = LoadAllLogic.SelectByTagTiered(index.Pool, LoadAllLogic.Needed(tags), requiredTier, exclude, splitServings, workbenchOwnerId);
                 if (ids != null) __result = LoadAllPatches.ToGame(ids);
-                LoadAllPatches.LogSearch("tag", ids != null, index);
+                LoadAllPatches.LogSearch(splitServings ? "tag, several dishes" : "tag", ids != null, index);
             }
             catch (Exception e) { LoadAllPatches.Fail("the search of a tag recipe", e); }
             finally { LoadAllPatches.AddTime(start); }

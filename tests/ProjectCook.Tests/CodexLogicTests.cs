@@ -173,6 +173,30 @@ public class CodexLogicTests
         Assert.Equal(new[] { 10, 11, 20 }, UnknownRows(new[] { 10, 11, 20 }, DishOf, id => RowStatus[id], Texts, true, true).ConvertAll(r => r.RecipeId));
 
     [Fact]
+    public void UnknownRows_OnlyAReadyRowAsksForOneMoreDish()
+    {
+        var asked = new System.Collections.Generic.List<int>();
+        var rows = UnknownRows(new[] { 10, 11, 20 }, DishOf, id => RowStatus[id], Texts, true, true, id => { asked.Add(id); return (2, true); });
+
+        Assert.Equal(new[] { 20 }, asked);
+        Assert.Equal(new[] { 0, 0, 2 }, rows.ConvertAll(r => r.PotCount));
+        Assert.Equal(new[] { false, false, true }, rows.ConvertAll(r => r.CanAddMore));
+    }
+
+    [Theory]
+    [InlineData(2, false, true, 1, true)]     // one dish on the station, and the plan for two works
+    [InlineData(2, false, false, 1, false)]
+    [InlineData(3, false, true, 2, true)]
+    [InlineData(1, true, true, 1, false)]     // the cooking level allows one dish: no plan check
+    [InlineData(1, false, true, 0, false)]    // the match does not give the recipe: no plan check
+    public void MoreDishes_FollowsFillPortionInfo(int next, bool blockedByLevel, bool plan, int count, bool canAddMore)
+    {
+        var asked = new System.Collections.Generic.List<int>();
+        Assert.Equal((count, canAddMore), MoreDishes(next, blockedByLevel, n => { asked.Add(n); return plan; }));
+        Assert.Equal(next > 1 ? new[] { next } : new int[0], asked);
+    }
+
+    [Fact]
     public void TextCache_BuildsOnceForEachRecipeAndLanguage()
     {
         var cache = new TextCache();

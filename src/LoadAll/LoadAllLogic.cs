@@ -3,7 +3,8 @@ using System.Collections.Generic;
 namespace ProjectCook
 {
     // Game-free rules of Load from all tabs: the owner list of the fill, and the game's item search of a tag recipe
-    // (Reducer_Web_Cooking.SelectItemsByTagTiered, read with NativeDisasm in game 1.1.19611) over that longer list.
+    // (Reducer_Web_Cooking.SelectItemsByTagTiered, read with NativeDisasm in game 1.1.19611, and decompiled in game
+    // 1.2.25264 for the uses of an item) over that longer list.
     // The game's search of a tag recipe walks only the cooking station and the open container tab; with the same two
     // owners this copy gives the game's result. From game 1.1.20719 the game searches an exact recipe over all tabs
     // itself (SelectItemsByConfigId with GetExactFillOwners). This file must not use any game or BepInEx type, because
@@ -14,16 +15,16 @@ namespace ProjectCook
         public const int FoodCategory = 1;
 
         // One item of a place of the fill: its id, its owner, its config id, the cookable rule, its SubCategory (the
-        // tag of a tag recipe), and its ingredient tier (Reducer_Web_Cooking.ResolveIngredientTier).
+        // tag of a tag recipe), its ingredient tier (Reducer_Web_Cooking.ResolveIngredientTier), and its uses (Uses).
         public readonly struct Item
         {
             public readonly long Id, Owner;
-            public readonly int ConfigId, SubCategory, Tier;
+            public readonly int ConfigId, SubCategory, Tier, Uses;
             public readonly bool Cookable;
 
-            public Item(long id, long owner, int configId, bool cookable, int subCategory, int tier)
+            public Item(long id, long owner, int configId, bool cookable, int subCategory, int tier, int uses = 1)
             {
-                Id = id; Owner = owner; ConfigId = configId; Cookable = cookable; SubCategory = subCategory; Tier = tier;
+                Id = id; Owner = owner; ConfigId = configId; Cookable = cookable; SubCategory = subCategory; Tier = tier; Uses = uses;
             }
         }
 
@@ -40,6 +41,9 @@ namespace ProjectCook
         // CutProductId < 1).
         public static bool IsCookable(int category, bool canCook, int cutProductId) =>
             category == FoodCategory && canCook && cutProductId < 1;
+
+        // Reducer_Web_Cooking.ServingsOf: the uses that are left when the item has several by its config and now, else 1.
+        public static int Uses(int configUseTimes, int itemUseTimes) => configUseTimes > 1 && itemUseTimes > 1 ? itemUseTimes : 1;
 
         // The places of the fill in order: the cooking station, the open tab, then the other tabs that are not locked,
         // left to right as the tab row shows them.
@@ -105,10 +109,12 @@ namespace ProjectCook
         // each until the tag has its count. An item is taken once over all tags, and never with an excluded config id.
         // With a required tier, an item of a higher rank than the required one is never taken, rank 0 is always
         // allowed, and the first pass takes only the required rank. Null when a tag is short after both passes.
-        public static List<long> SelectByTagTiered(Pool pool, IReadOnlyList<KeyValuePair<int, int>> needed, int requiredTier, ICollection<int> excludeConfigIds)
+        // With splitServings (several dishes) an item counts once for each of its uses, and once on the cooking station;
+        // its id is then in the result once for each use, and the game splits the item at the move.
+        public static List<long> SelectByTagTiered(Pool pool, IReadOnlyList<KeyValuePair<int, int>> needed, int requiredTier, ICollection<int> excludeConfigIds, bool splitServings = false, long station = 0)
         {
             int required = Rank(requiredTier);
-            var taken = new HashSet<long>();
+            var taken = new Dictionary<long, int>();
             var result = new List<long>();
             foreach (var kv in needed)
             {
@@ -119,7 +125,9 @@ namespace ProjectCook
                     foreach (var item in pool.ByTag(kv.Key))
                     {
                         if (found >= kv.Value) break;
-                        if (taken.Contains(item.Id)) continue;
+                        taken.TryGetValue(item.Id, out int used);
+                        int uses = splitServings && item.Owner != station ? item.Uses : 1;
+                        if (used >= uses) continue;
                         if (excludeConfigIds != null && excludeConfigIds.Contains(item.ConfigId)) continue;
                         if (required != 0)
                         {
@@ -127,9 +135,8 @@ namespace ProjectCook
                             if (rank != 0 && rank > required) continue;
                             if (pass == 0 && rank != required) continue;
                         }
-                        result.Add(item.Id);
-                        taken.Add(item.Id);
-                        found++;
+                        for (; used < uses && found < kv.Value; used++, found++) result.Add(item.Id);
+                        taken[item.Id] = used;
                     }
                 }
                 if (found < kv.Value) return null;
